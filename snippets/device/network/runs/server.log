@@ -1,0 +1,9 @@
+listening on 127.0.0.1:8090
+18932 ms  GET /hello  cookie: session=abc
+19460 ms  GET /500  cookie: session=abc
+19485 ms  GET /setcookie  cookie: session=abc
+19516 ms  GET /echo-cookie  cookie: session=abc
+19534 ms  GET /echo-cookie  cookie: -
+19571 ms  GET /slow?ms=10000  cookie: session=abc
+21614 ms  GET /slow?ms=10000  cookie: session=abc
+23640 ms  GET /slow?ms=30000  cookie: session=abc

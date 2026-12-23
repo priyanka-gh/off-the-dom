@@ -1,0 +1,157 @@
+---
+title: Deep links
+summary: URLs come back, as a way into the app from outside. A path-to-screen config, opened with adb on a running app and a stopped one. Links pushed screens, params arrived as strings, and a link that started the app opened its screen alone, with nothing to go back to, unless the config said otherwise.
+minutes: 12
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+Two chapters ago, navigation state replaced the URL. But URLs still matter on a phone, because they are how the rest of the system points into your app: a link in an email, a push notification, another app, a QR code. Android hands the app the URL, and the app has to turn it into screens. React Navigation does that with a config that will look familiar from web routers.
+
+## A route table again
+
+```tsx
+const linking: LinkingOptions<Params> = {
+  prefixes: [prefix, expoGoPrefix],
+  config: {
+    screens: {
+      Home: '',
+      Post: 'post/:id',
+      Profile: 'user/:name',
+      NotFound: '*',
+    },
+  },
+};
+
+<NavigationContainer linking={linking}>…</NavigationContainer>
+```
+
+Each screen gets a path pattern, `:id` is a parameter, and `*` catches anything else. The `prefixes` say which URLs belong to this app. The test app is `snippets/navigation/deep-links/native/Links.tsx.template`, run in Expo Go on an Android 15 emulator. `links.sh` opens URLs the way the system does, with an Android "view this URL" intent:
+
+```sh
+adb shell am start -a android.intent.action.VIEW -d "exp://<lan-ip>:8081/--/post/42" host.exp.exponent
+```
+
+## First, a scheme
+
+The prefix should come from `Linking.createURL('/')` in `expo-linking`, which builds the right URL for where the app is running. The first run failed before the app drew anything:
+
+<Verdict side="native" command="sh links.sh   (app.json without a scheme)" outcome="error">
+```text
+Error: Linking requires a build-time setting `scheme` in the project's Expo config (app.config.js or app.json) for bare or production apps. Manually providing a `scheme` property can circumvent this error. Learn more: https://docs.expo.dev/linking/into-your-app/
+```
+</Verdict>
+
+A scheme is the part before `://`, and it is how Android knows which app a URL like `otd://post/42` is for. A real app needs one, set in `app.json`:
+
+```json
+{ "expo": { "scheme": "otd" } }
+```
+
+The error itself was a surprise, because `expo-linking` normally lets Expo Go through without a scheme. A small probe showed why: the Expo Go installed on this emulator (version 58.0.7) reported `executionEnvironment: bare`, so `expo-linking` treated it as a standalone app. With the scheme added, `createURL('post/42')` returned `otd://post/42`. Expo Go itself only answers `exp://` links, of the form `exp://<host>:8081/--/<path>`, so the test app lists both prefixes. In a standalone build, only your own scheme matters.
+
+<Verdict side="native" command="native/Probe.tsx" outcome="output">
+```text
+executionEnvironment: bare; StoreClient constant: storeClient; appOwnership: null
+hostUri: <lan-ip>:8081; scheme in config: otd
+createURL('/'): otd:///
+createURL('post/42'): otd://post/42
+```
+</Verdict>
+
+## Links into a running app
+
+With the app open on Home, `links.sh` opened four links in a row:
+
+<Verdict side="native" command="sh links.sh   (warm links)" outcome="output">
+```text
+## warm link /--/post/42
+      Post opened with id "42" (string)
+      state: Home > Post {"id":"42"}
+## warm link /--/user/ada%20lovelace
+      state: Home > Post {"id":"42"} > Profile {"name":"ada lovelace"}
+## warm link /--/post/42?ref=mail
+      Post opened with id "42" (string)
+      state: Home > Post {"id":"42"} > Profile {"name":"ada lovelace"} > Post {"id":"42","ref":"mail"}
+## warm link /--/nope/x
+      state: Home > Post {"id":"42"} > Profile {"name":"ada lovelace"} > Post {"id":"42","ref":"mail"} > NotFound {}
+```
+</Verdict>
+
+What to notice:
+
+- **Each link added a screen.** After four links, the stack was five deep. A user who taps several notifications builds up a stack they then have to back out of.
+- **Params are strings.** `post/42` gave `id: "42"`, a string, as with a path segment on the web. `%20` was decoded to a space. To get a number, give the screen a `parse` function in the config, as the comment in `getStateFromPath.js` shows: `Post: { path: 'post/:id', parse: { id: Number } }`.
+- **The query string joined the params.** `?ref=mail` became `ref: "mail"` next to `id`.
+- **Unknown paths went to NotFound,** through the `*` pattern. Without one, a mistyped link would have no screen to open.
+
+## A link that starts the app
+
+The more important case is a link that arrives when the app is not running, so it decides the very first screen. `links.sh` force-stopped Expo Go and then opened `post/7`. The run was done with two configs: the one above, and the same with one more line, `initialRouteName: 'Home'`.
+
+<Verdict side="native" command="sh links.sh   (cold link, both configs)" outcome="output">
+```text
+=========== plain (no initialRouteName)
+## cold link /--/post/7 (Expo Go force-stopped first)
+      initial URL: exp://<lan-ip>:8081/--/post/7
+      ready, first state: Post {"id":"7"}
+## back key
+   top activity: /.NexusLauncherActivity
+
+=========== initial (initialRouteName: 'Home',)
+## cold link /--/post/7 (Expo Go force-stopped first)
+      initial URL: exp://<lan-ip>:8081/--/post/7
+      ready, first state: Home > Post {"id":"7"}
+## back key
+      state: Home
+```
+</Verdict>
+
+<Device
+  shots={[
+    { label: 'no initialRouteName', src: '/shots/navigation/deep-links/cold-plain-android.png' },
+    { label: "initialRouteName: 'Home'", src: '/shots/navigation/deep-links/cold-initial-android.png' },
+  ]}
+  caption="The same cold link to post 7. Left: Post is the only screen, with no back arrow. Right: Home is underneath, so Post has one. (The round gear is Expo Go's developer menu.)"
+/>
+
+Without `initialRouteName`, the link built a stack with only Post in it. There was no back arrow, and the back key left the app for the phone's launcher. In the first run of this same step, the script read the screen a second sooner and the app was still on top, so allow for timing. With `initialRouteName: 'Home'`, the stack was built as Home with Post on top, and back went to Home, the way a user who came from a notification would expect.
+
+<Says who="tab">On the web, someone who lands on /post/7 from a link just has the browser's back button.</Says>
+<Says who="phone">Here back is mine to answer, and if there is nothing under the screen, the user is out of the app. Put something there.</Says>
+
+<Aside title="Not tested here">
+<p>These links used custom schemes (<code>exp://</code> and <code>otd://</code>). Links on normal <code>https://</code> addresses that open your app, called App Links on Android and Universal Links on iOS, also need files on your web server and settings in a native build, so they cannot be tried in Expo Go. They come back in the shipping part. iOS was not run.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A push notification links to <code>myapp://order/981</code>. The user taps it when the app is not running, reads the order and presses back. With a linking config that has no initialRouteName, what happens?"
+  options={[
+    { text: 'They go to the app\'s home screen.', why: 'Only if the config puts one there. In the run, the stack held Post alone.' },
+    { text: 'They leave the app.', correct: true, why: 'The cold link built a stack with only the linked screen, and back left for the launcher. Add <code>initialRouteName</code> for a screen underneath.' },
+    { text: 'Nothing: back is disabled on a deep-linked screen.', why: 'Back works as usual. There is just nothing in the stack to go back to.' },
+  ]}
+/>
+
+<Quiz
+  question="The Post screen compares <code>route.params.id === 42</code> to decide whether to show a banner. Opened from a deep link <code>post/42</code>, does it show?"
+  options={[
+    { text: 'Yes.', why: 'The run logged <code>id "42" (string)</code>. A string never equals the number 42 with <code>===</code>.' },
+    { text: 'No, because params from a link are strings.', correct: true, why: 'Path segments and query values arrive as strings. Convert them, or add a <code>parse</code> function for the param to the linking config.' },
+    { text: 'Only when the app was already running.', why: 'Warm and cold links both gave a string id.' },
+  ]}
+/>
+
+## What to take with you
+
+- A linking config maps paths to screens, like a web router, so the system can open the app on a given screen.
+- Give the app a `scheme` in `app.json`. Without one, `createURL` threw in this setup.
+- Links into a running app pushed screens. Params arrived as strings, and query values joined them.
+- A link that starts the app built only the linked screen, and back left the app. `initialRouteName` put a screen underneath.
+- Add a `*` route, so a bad link has somewhere to go.

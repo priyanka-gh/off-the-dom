@@ -1,0 +1,43 @@
+## start
+      Home mounted
+      path: /
+   on screen: text="Link to /post/42" 
+## link to /post/42
+      Post mounted with params {"id":"42"} (id is a string)
+      path: /post/42
+   on screen: text="Post 42" 
+## link to /post/43 from the post
+      Post mounted with params {"id":"43"} (id is a string)
+      path: /post/43
+   on screen: text="Post 43" 
+## back key
+      path: /post/42
+   on screen: text="Post 42" 
+## back key
+      path: /
+   on screen: text="Link to /post/42" 
+## link to a user
+      User screen for "ada lovelace"
+      path: /user/ada lovelace
+   on screen: text="User ada lovelace" 
+## back key
+      path: /
+   on screen: text="Link to /post/42" 
+## router.push('/nowhere')
+      not found: /nowhere
+      path: /nowhere
+   on screen: text="Nothing at /nowhere" 
+## back key
+      path: /
+   on screen: text="Link to /post/42" 
+## warm deep link /--/post/7
+      Post mounted with params {"id":"7"} (id is a string)
+      path: /post/7
+   on screen: text="Post 7" 
+## cold deep link /--/post/8 (Expo Go force-stopped first)
+      Post mounted with params {"id":"8"} (id is a string)
+      path: /post/8
+   on screen: text="Post 8" 
+## back key
+   on screen: 
+   top activity: /.NexusLauncherActivity

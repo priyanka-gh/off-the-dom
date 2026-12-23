@@ -1,0 +1,16 @@
+== slow
+slow: supported entry types mark, measure, event, longtask, resource
+slow: 0 long tasks, 0 ms in long tasks; 20 React commits, 19210 ms rendering; 3169 row renders
+   gfxinfo: Total frames rendered: 218
+   gfxinfo: Janky frames: 213 (97.71%)
+   gfxinfo: 50th percentile: 133ms
+   gfxinfo: 90th percentile: 200ms
+   gfxinfo: 99th percentile: 300ms
+== fixed
+fixed: supported entry types mark, measure, event, longtask, resource
+fixed: 85 long tasks, 14289 ms in long tasks; 98 React commits, 9967 ms rendering; 53 row renders
+   gfxinfo: Total frames rendered: 244
+   gfxinfo: Janky frames: 241 (98.77%)
+   gfxinfo: 50th percentile: 133ms
+   gfxinfo: 90th percentile: 200ms
+   gfxinfo: 99th percentile: 350ms

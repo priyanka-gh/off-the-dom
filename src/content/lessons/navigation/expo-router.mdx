@@ -1,0 +1,173 @@
+---
+title: 'Expo Router: file-based routing again'
+summary: Files become screens, Links take paths, and every screen has a URL for free. Run on Android, Expo Router behaved like a web router where React Navigation did not, pushing a new screen for each new path. Underneath it is still a native stack, with the same cold-link gap and a one-line fix.
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+The last four chapters configured navigation in code: navigators, screen names, and a separate linking table to map URLs to them. Expo Router puts this back where many web developers expect it, in the file system. A file is a screen, its path is its URL, and the linking table is generated from the folder. Underneath, it is built on React Navigation, so everything those chapters measured still applies. This chapter runs it to see what changes and what does not.
+
+## Files are routes
+
+The test app's route files (`snippets/navigation/expo-router/native/sample-assets/`):
+
+```text
+_layout.tsx        the navigator for this folder: <Stack />
+index.tsx          /
+post/[id].tsx      /post/42, /post/43, ...
+user/[name].tsx    /user/ada%20lovelace
++not-found.tsx     anything else
+```
+
+A normal Expo Router app keeps these in an `app/` folder and uses `expo-router/entry` as its entry point. The course's test app has one shared entry, so this sample mounts the router itself, which is what that entry does:
+
+```tsx
+import { ExpoRoot } from 'expo-router';
+
+export default function App() {
+  const ctx = require.context('./sample-assets');
+  return <ExpoRoot context={ctx} />;
+}
+```
+
+The layout renders a native stack and logs every path. Screens read their params with `useLocalSearchParams`, and move with `<Link href="/post/42">` or `router.push(...)`. expo-router is version 58.1.1, run in Expo Go on an Android 15 emulator.
+
+## A walk through the app
+
+<Verdict side="native" command="sh gestures.sh" outcome="output">
+```text
+## start
+      Home mounted
+      path: /
+## link to /post/42
+      Post mounted with params {"id":"42"} (id is a string)
+      path: /post/42
+## link to /post/43 from the post
+      Post mounted with params {"id":"43"} (id is a string)
+      path: /post/43
+## back key
+      path: /post/42
+## back key
+      path: /
+## link to a user
+      User screen for "ada lovelace"
+      path: /user/ada lovelace
+## router.push('/nowhere')
+      not found: /nowhere
+      path: /nowhere
+## warm deep link /--/post/7
+      Post mounted with params {"id":"7"} (id is a string)
+      path: /post/7
+```
+</Verdict>
+
+The parts that carry over from React Navigation:
+
+- **It is still a stack.** Home was mounted once and never unmounted while posts opened on top of it, and the back key popped screens.
+- **Params are still strings.** `[id]` gave `"42"`. The user link used an object href, `{ pathname: '/user/[name]', params: { name: 'ada lovelace' } }`, and the name arrived intact.
+- **Deep links work with no linking config.** `post/7` opened the right screen, because the file tree is the config. `+not-found.tsx` caught `/nowhere`.
+
+## Different paths are different screens
+
+One result differs from the stacks chapter. There, `navigate` from Post to Post reused the screen on top and changed its params. Here, a plain `<Link href="/post/43">` on Post 42 opened a *new* Post screen, and back returned to Post 42.
+
+Expo Router compares routes by their path with the params filled in. This is `getSingularId`, from `expo-router/build/utils/getSingularId.js`:
+
+```js
+function getSingularId(name, options = {}) {
+    return name.split('/').map((segment)=>{
+        if (segment.startsWith('[...')) {
+            return options.params?.[segment.slice(4, -1)]?.join('/') || segment;
+        } else if (segment.startsWith('[') && segment.endsWith(']')) {
+            return options.params?.[segment.slice(1, -1)] || segment;
+        } else {
+            return segment;
+        }
+    }).join('/');
+}
+```
+
+`post/[id]` with `id: '42'` becomes `post/42`, and `post/43` is a different string, so the router treats them as different screens. That is how a web router thinks about URLs. A `Link` also takes `push`, `replace` and `dismissTo` props, which in `BaseExpoRouterLink.js` choose the `PUSH`, `REPLACE` and `POP_TO` actions. Only the default was run here.
+
+<Says who="tab">This finally feels like home. Files, paths, Links.</Says>
+<Says who="phone">The files are new. What I do with the screens is not: they stay mounted under each other, and back is still mine.</Says>
+
+## The cold link, again
+
+Expo Router did not change what a link does when it starts the app. Without extra settings, `post/8` from a stopped app opened Post alone, and back left for the launcher. The fix is in the layout, and the run corrected the version I first wrote:
+
+<Verdict side="native" command="sh cold.sh native-anchor   (initialRouteName: 'index')" outcome="warning">
+```text
+ WARN  `unstable_settings.initialRouteName` is deprecated. Use `unstable_settings.anchor` instead.
+```
+</Verdict>
+
+```tsx
+// app/_layout.tsx
+export const unstable_settings = { anchor: 'index' };
+```
+
+<Verdict side="native" command="sh cold.sh native; sh cold.sh native-anchor" outcome="output">
+```text
+## cold deep link /--/post/8 (native)
+      Post mounted with params {"id":"8"} (id is a string)
+      path: /post/8
+## back key
+   top activity: /.NexusLauncherActivity
+
+## cold deep link /--/post/8 (native-anchor)
+      Home mounted
+      Post mounted with params {"id":"8"} (id is a string)
+      path: /post/8
+## back key
+      path: /
+   top activity: /.experience.ExperienceActivity
+```
+</Verdict>
+
+<Device
+  shots={[
+    { label: 'no anchor', src: '/shots/navigation/expo-router/cold-plain-android.png' },
+    { label: "anchor: 'index'", src: '/shots/navigation/expo-router/cold-anchor-android.png' },
+  ]}
+  caption="A cold link to /post/8. Without an anchor, Post is alone and has no back arrow; with it, Home is mounted underneath. The header title is the file's route, post/[id], because the sample sets no title."
+/>
+
+That header title is worth noticing too. With no title set, the stack showed the route name, `post/[id]`. Set one by rendering `<Stack.Screen options={{ title: 'Post' }} />` inside the screen (`native/TitleCheck.tsx` type-checks this; it was not run).
+
+<Aside title="Which to use">
+<p>Expo Router suits apps where URLs matter, such as apps with deep links, shared links or a web build, and teams used to file-based routing. Plain React Navigation gives you the navigators directly, with no file conventions. Since Expo Router is built on React Navigation, the earlier chapters on stacks, tabs, focus and back apply to both. This course did not compare their performance. iOS was not run.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="With Expo Router, a post screen links to a related post with <code>&lt;Link href={`/post/${related.id}`}&gt;</code>. The user follows two related links and presses back once. Where are they?"
+  options={[
+    { text: 'On the first post they opened.', why: 'Each new path was a new screen, so back goes one post back, not two.' },
+    { text: 'On the post before the one they are reading.', correct: true, why: 'In the run, /post/43 opened on top of /post/42, and back returned to /post/42.' },
+    { text: 'On the list, because Link reuses the post screen.', why: 'That is React Navigation\'s navigate without getId. Expo Router compares filled-in paths, so post/43 is not post/42.' },
+  ]}
+/>
+
+<Quiz
+  question="A notification opens <code>/order/981</code> in a stopped app built with Expo Router. Back should go to the orders list at <code>app/index.tsx</code>. What do you add?"
+  options={[
+    { text: 'Nothing: Expo Router builds the stack from the folder.', why: 'In the run, the cold link opened Post alone and back left the app.' },
+    { text: "export const unstable_settings = { anchor: 'index' } in the layout.", correct: true, why: 'With it, Home was mounted under Post and back went to /. initialRouteName still worked but logged a deprecation warning.' },
+    { text: 'A linking config with initialRouteName.', why: 'Expo Router generates the linking config from your files. The setting goes in the layout.' },
+  ]}
+/>
+
+## What to take with you
+
+- In Expo Router, files are screens and their paths are URLs; links into the app work with no separate config.
+- Underneath it is React Navigation: the same stack, mounted screens, string params and back button.
+- Routes are compared by filled-in path, so a Link to a different post opened a new screen.
+- A cold link still opens its screen alone. `unstable_settings = { anchor: 'index' }` in the layout put Home underneath; `initialRouteName` there is deprecated.
+- Give screens a title, or the header shows the route, such as `post/[id]`.

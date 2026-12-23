@@ -1,0 +1,252 @@
+---
+// The course map: every part and chapter, drawn as stops on a trail.
+// The part that holds the current chapter starts open.
+import { parts } from '../data/curriculum';
+import { site } from '../data/curriculum';
+import Tab from './Tab.astro';
+import Phone from './Phone.astro';
+import ThemeToggle from './ThemeToggle.astro';
+
+interface Props {
+  current: string;
+  written: Set<string>;
+}
+const { current, written } = Astro.props;
+---
+
+<aside class="sidebar" id="course-map" aria-label="Course map">
+  <div class="top">
+    <a class="home" href="/">
+      <span class="duo" aria-hidden="true"><Tab size={30} /><Phone size={30} /></span>
+      {site.name}
+    </a>
+    <button type="button" class="close" data-map-close aria-label="Close course map">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg>
+    </button>
+  </div>
+
+  <nav>
+    {
+      parts.map((part, i) => {
+        const here = part.lessons.some((l) => l.slug === current);
+        return (
+          <details open={here} data-part>
+            <summary>
+              <span class="hand">part {i + 1}</span>
+              <span class="name">{part.title}</span>
+              <span class="tally" data-tally data-total={part.lessons.length}>0/{part.lessons.length}</span>
+            </summary>
+            <ol class="trail">
+              {part.lessons.map((lesson) => (
+                <li data-slug={lesson.slug} class:list={{ on: lesson.slug === current, unwritten: !written.has(lesson.slug) }}>
+                  {lesson.slug === current ? (
+                    <a href={`/learn/${lesson.slug}/`} aria-current="page">{lesson.title}</a>
+                  ) : written.has(lesson.slug) ? (
+                    <a href={`/learn/${lesson.slug}/`}>{lesson.title}</a>
+                  ) : (
+                    <span title="Not written yet">{lesson.title}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </details>
+        );
+      })
+    }
+  </nav>
+
+  <div class="bottom">
+    <ThemeToggle />
+    <span data-overall>0 chapters done</span>
+  </div>
+</aside>
+
+<script>
+  // Fill in progress from what the reader has marked as done.
+  function paint() {
+    let done: string[] = [];
+    try {
+      done = JSON.parse(localStorage.getItem('done') ?? '[]');
+    } catch {}
+    document.querySelectorAll<HTMLElement>('.sidebar [data-slug]').forEach((li) => {
+      li.classList.toggle('done', done.includes(li.dataset.slug!));
+    });
+    document.querySelectorAll<HTMLElement>('.sidebar [data-part]').forEach((part) => {
+      const tally = part.querySelector<HTMLElement>('[data-tally]')!;
+      tally.textContent = `${part.querySelectorAll('li.done').length}/${tally.dataset.total}`;
+    });
+    const overall = document.querySelector('.sidebar [data-overall]');
+    if (overall) overall.textContent = `${done.length} ${done.length === 1 ? 'chapter' : 'chapters'} done`;
+  }
+  paint();
+  document.addEventListener('progress-changed', paint);
+</script>
+
+<style>
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding: 1.1rem 1rem 1rem 1.25rem;
+    background: var(--wash);
+    font-family: var(--head);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.4rem;
+  }
+  .home {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-stretch: 85%;
+    text-decoration: none;
+  }
+  .duo {
+    display: flex;
+  }
+  .duo :global(svg:last-child) {
+    margin-left: -6px;
+  }
+  .close {
+    display: none;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+
+  nav {
+    flex: 1;
+  }
+  details + details {
+    margin-top: 0.35rem;
+  }
+  summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 10px;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+  summary .hand {
+    grid-column: 1 / -1;
+    font-size: 0.88rem;
+    color: var(--nat-deep);
+  }
+  .name {
+    font-size: 1.02rem;
+    font-weight: 750;
+    font-stretch: 88%;
+    line-height: 1.2;
+  }
+  .tally {
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--soft);
+  }
+
+  /* The trail: a dashed line with one stop per chapter. */
+  .trail {
+    position: relative;
+    list-style: none;
+    margin: 0.3rem 0 0.7rem;
+    padding: 0 0 0 0.6rem;
+  }
+  .trail::before {
+    content: '';
+    position: absolute;
+    left: calc(0.6rem + 0.42rem);
+    top: 0.9rem;
+    bottom: 0.9rem;
+    border-left: 2px dashed var(--ghost);
+  }
+  .trail li {
+    position: relative;
+    padding: 0.3rem 0.4rem 0.3rem 1.75rem;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .trail li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.5rem;
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--wash);
+    box-sizing: border-box;
+  }
+  .trail li.unwritten {
+    color: var(--soft);
+  }
+  .trail li.unwritten::before {
+    border-color: var(--ghost);
+  }
+  .trail li.done::before {
+    background: var(--leaf);
+    border-color: var(--leaf);
+  }
+  .trail li.on {
+    background: var(--page);
+    font-weight: 700;
+    margin-left: -0.5rem;
+    padding-left: 2.25rem;
+  }
+  .trail li.on::before {
+    left: 0.35rem;
+    top: 0.38rem;
+    width: 1.2rem;
+    height: 1.2rem;
+    background: var(--sun);
+  }
+  .trail a {
+    text-decoration: none;
+  }
+  .trail a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--nat);
+    text-decoration-thickness: 2px;
+  }
+
+  .bottom {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 2px dashed var(--line);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--soft);
+  }
+
+  @media (max-width: 62rem) {
+    .close {
+      display: grid;
+    }
+  }
+</style>

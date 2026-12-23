@@ -1,0 +1,20 @@
+      List mounted (instance #2)
+      Feed tab mounted (instance #1)
+## push post 1
+      Post 1 mounted (instance #3)
+      state: Tabs[Feed [QDEy]{List [vNOU], Post 1 [ebbt]}, Profile [SXe1], Settings [WCWY]] (Feed shown)
+   on screen: text="Post 1" text="Post 1" 
+## push post 3 from post
+      Post 3 mounted (instance #4)
+      state: Tabs[Feed [QDEy]{List [vNOU], Post 1 [ebbt], Post 3 [9veZ]}, Profile [SXe1], Settings [WCWY]] (Feed shown)
+   on screen: text="Post 3" text="Post 3" 
+## navigate to post 1 from post
+      state: Tabs[Feed [QDEy]{List [vNOU], Post 3 [9veZ], Post 1 [ebbt]}, Profile [SXe1], Settings [WCWY]] (Feed shown)
+   on screen: text="Post 1" text="Post 1" 
+## Navigate up
+      instance #3 unmounted
+      state: Tabs[Feed [QDEy]{List [vNOU], Post 3 [9veZ]}, Profile [SXe1], Settings [WCWY]] (Feed shown)
+   on screen: text="Post 3" 
+## Navigate up
+   could not find it
+   on screen: text="Post 3" 

@@ -1,0 +1,211 @@
+---
+title: Safe areas, notches and the status bar
+summary: "On a phone your app draws under the clock, the camera and the navigation buttons. A header at the top of the screen collided with the status bar, and tapping a button at the bottom sent the user to the home screen instead. React Native's own SafeAreaView changed nothing on Android. The measured insets fixed all of it."
+minutes: 11
+---
+
+import Compare from '../../../components/Compare.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+Here is a small screen: a dark header that says "Pothole reports", some space, and a "Send report" button along the bottom. In a browser tab it needs no thought. The header sits below the address bar, the button sits at the bottom of the page, and both can be clicked. This chapter runs that screen on Android 15 and finds that neither end of it works.
+
+## The whole screen is yours
+
+<Device
+  android="/shots/device/safe-areas/nothing-android.png"
+  ios="pending"
+  caption="No allowance for the system. The clock is drawn over the title, and the navigation buttons over Send report."
+/>
+
+The app was given the whole screen, right to the edges. Android then drew its own things on top: the **status bar** (the clock, the signal, the battery) and the navigation buttons (back, home, recent apps). Drawing under them like this is called edge-to-edge.
+
+Android insists on it. In React Native's source, `AndroidVersion.kt` checks for an attribute called `windowOptOutEdgeToEdgeEnforcement`, and for a device on Android 15 or higher running an app that targets Android 15 or higher. The app here was Expo Go, which targets Android 16.
+
+The browser had been keeping you out of all this. A page in a tab gets the rectangle between the browser's own bars, and the browser deals with the rest.
+
+## The web has this too, in a corner
+
+If you have built a web app that fills a phone's screen, you may have met `env(safe-area-inset-top)`. An **inset** is the distance from one edge of the screen to where it is safe to put things. Chrome has the same four insets, and they are usually zero:
+
+<Verdict side="web" command="node ../device/safe-areas/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+no notch: header padding-top 0px, footer padding-bottom 0px
+insets set to 48 and 24: header padding-top 48px, footer padding-bottom 24px
+```
+</Verdict>
+
+For the last line, the script used Chrome's developer tools to pretend that the screen had insets. The idea carries over directly. What changes is that on a phone it is part of every screen, not a special case.
+
+<Compare webSays="env() in the stylesheet" nativeSays="a hook, and numbers">
+<Fragment slot="web">
+```css
+header {
+  padding-top: env(safe-area-inset-top);
+}
+```
+</Fragment>
+<Fragment slot="native">
+```tsx
+const insets = useSafeAreaInsets();
+<View style={{ paddingTop: insets.top }}>
+```
+</Fragment>
+</Compare>
+
+## Measuring the insets
+
+The hook comes from `react-native-safe-area-context` (5.11.1 here). It needs a `<SafeAreaProvider>` around the app. The test app (`snippets/device/safe-areas/native/SafeAreas.tsx`) logged the insets on the same emulator with its two styles of navigation, the gesture bar and the three buttons:
+
+<Verdict side="native" command="sh safe-areas.sh gesture, then buttons" outcome="output">
+```text
+[safe]    475 ms  insets top 51.8, right 0.0, bottom 24.0, left 0.0; StatusBar.currentHeight 51.8
+[safe]    636 ms  insets top 51.8, right 0.0, bottom 48.0, left 0.0; StatusBar.currentHeight 51.8
+```
+</Verdict>
+
+One phone, two answers. The bottom inset doubled, from 24 to 48, because of a setting the user controls. The top inset is 51.8 because this emulator copies a Pixel 7, whose camera sits in a hole in the screen, inside the status bar. Another phone has another number. So never write `paddingTop: 52`. Ask.
+
+`StatusBar.currentHeight` gave the same top number, but it is Android only (React Native's source says so) and says nothing about the bottom.
+
+## The SafeAreaView that does nothing
+
+React Native exports a component with exactly the right name, `SafeAreaView`. The test app laid the screen out in different ways and measured where things landed:
+
+<Verdict side="native" command="sh safe-areas.sh buttons" outcome="output">
+```text
+[safe]   1044 ms  nothing: header text starts at y 0.0, button from 866.3 to 914.3
+[safe]   6811 ms  react-native's SafeAreaView: header text starts at y 0.0, button from 866.3 to 914.3
+[safe]   9612 ms  insets, dark status bar text: header text starts at y 51.8, button from 818.3 to 866.3
+```
+</Verdict>
+
+The first two lines are the same. On Android, that component is a plain `View`. Its source, `SafeAreaView.js`, says so:
+
+```js
+Platform.select({
+  ios: require('./RCTSafeAreaViewNativeComponent').default,
+  default: View,
+});
+```
+
+It also printed a warning, which names the replacement:
+
+<Verdict side="native" command="sh safe-areas.sh buttons" outcome="warning">
+```text
+ WARN  SafeAreaView has been deprecated and will be removed in a future release. Please use 'react-native-safe-area-context' instead. See https://github.com/AppAndFlow/react-native-safe-area-context
+```
+</Verdict>
+
+This is an easy one to miss: a developer who tests on an iPhone sees it work, and the Android layout is broken. `react-native-safe-area-context` exports a `SafeAreaView` too. Check which package your import comes from.
+
+## The button that goes home
+
+An overlapping title is ugly. The bottom of the screen is worse. The script tapped the middle of "Send report" twice: once in the layout that uses the insets, and once in the layout that does not.
+
+<Verdict side="native" command="sh safe-areas.sh buttons" outcome="output">
+```text
+[safe]  12510 ms  insets, light status bar text: header text starts at y 51.8, button from 818.3 to 866.3
+[safe]            script: tap the middle of Send report
+[safe]  15443 ms  SEND pressed
+[safe]  18077 ms  nothing: header text starts at y 0.0, button from 866.3 to 914.3
+[safe]            script: tap the middle of Send report
+[safe]  20313 ms  AppState background
+```
+</Verdict>
+
+With the insets, the button worked. Without them, the tap landed on Android's home button. `onPress` never ran, and the app went to the background. The user pressed Send and found themselves on the home screen.
+
+<Says who="tab">It worked when I tested it.</Says>
+<Says who="phone">You tested with the gesture bar. Someone else has three buttons, and theirs are on top of yours.</Says>
+
+That is what happened here. With the gesture bar, the same tap on the same unpadded layout did reach the button:
+
+<Verdict side="native" command="sh safe-areas.sh gesture" outcome="output">
+```text
+[safe]  21044 ms  nothing: header text starts at y 0.0, button from 866.3 to 914.3
+[safe]            script: tap the middle of Send report
+[safe]  23286 ms  SEND pressed
+```
+</Verdict>
+
+So this bug can pass every test on your own phone. Test with both kinds of navigation. On Android, the user picks one in the system settings.
+
+## Where to put the padding
+
+The obvious fix is to pad the whole screen. It works, and it leaves an empty strip at the top and the bottom. It looks better to let the backgrounds reach the edges and move only the content:
+
+```tsx
+const insets = useSafeAreaInsets();
+
+<View style={{ flex: 1 }}>
+  <View style={{ backgroundColor: '#1d2b53', paddingTop: insets.top }}>
+    <Text style={{ color: '#fff' }}>Pothole reports</Text>
+  </View>
+  <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom }}>
+    {rows.map((r) => <Text key={r}>{r}</Text>)}
+  </ScrollView>
+</View>
+```
+
+The header's colour fills the area behind the clock, and its text starts below it. In a scrolling screen, the bottom padding goes on the content (`contentContainerStyle`), not on the `ScrollView`. Rows then pass under the navigation bar as they scroll, and the last one still stops above it.
+
+For a plain screen where the strips do not matter, the package's own `SafeAreaView` is shorter, and `edges` chooses the sides:
+
+```tsx
+<SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+```
+
+Do not add an inset twice. If you use React Navigation, its bars may have handled it already: the source of its bottom tab bar (`BottomTabBar.tsx`) adds `insets.bottom` as its own padding. A gap of twice the expected size usually means that two components both added it.
+
+## Light text or dark text
+
+Something is still wrong. The clock is drawn over your header now, so its colour has to suit your background. The system does not look at your pixels to choose:
+
+<Device
+  shots={[
+    { label: 'style="dark"', src: '/shots/device/safe-areas/insets-dark-android.png' },
+    { label: 'style="light"', src: '/shots/device/safe-areas/insets-light-android.png' },
+  ]}
+  caption="Android, the same layout with two status bar styles. On the left, the clock is almost invisible against the header."
+/>
+
+`<StatusBar style="light" />` from `expo-status-bar` asks for light text. The name describes the text, not the background, so a dark header needs `light`. The default, `auto`, follows the phone's light or dark theme, according to its types. It knows nothing about the colour of your header.
+
+Render it in the screen that needs it. If one screen has a dark header and the next has a white one, each should say which it wants.
+
+<Aside title="Not covered here">
+<p>Only portrait was run. Turn the phone sideways and the left and right insets can matter as well, so use all four on a screen that rotates. iOS was not run, and nor was the keyboard, which has a chapter of its own.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A user says that tapping your Checkout button closes the app. It works on your phone. What is the most likely cause, given the runs here?"
+  options={[
+    { text: 'onPress throws an error.', why: 'An error would show up in the log. In the run, onPress never ran at all.' },
+    { text: 'The button is under the Android navigation buttons, and your phone uses the gesture bar.', correct: true, why: 'The tap went to the home button. Pad the bottom by insets.bottom, and test with both kinds of navigation.' },
+    { text: 'The button is too small.', why: 'It was 48 points tall in both layouts. Only its position changed.' },
+  ]}
+/>
+
+<Quiz
+  question="You wrap your screen in SafeAreaView imported from react-native. What does it do on Android?"
+  options={[
+    { text: 'It pads the top and bottom by the insets.', why: 'The positions were identical to using nothing.' },
+    { text: 'Nothing. It is a plain View there, and it prints a deprecation warning.', correct: true, why: 'Import SafeAreaView or useSafeAreaInsets from react-native-safe-area-context instead.' },
+    { text: 'It pads only the status bar.', why: 'The header text still started at y 0, under the clock.' },
+  ]}
+/>
+
+## What to take with you
+
+- Your app gets the whole screen, and the system draws its bars on top. Keeping clear of them is your job.
+- Read the insets with `useSafeAreaInsets()`. Never hard-code them: one phone gave two different bottom insets.
+- Import from `react-native-safe-area-context`. The `SafeAreaView` in `react-native` does nothing on Android and is deprecated.
+- Let backgrounds reach the edges and pad the content. Add each inset once.
+- Set the status bar's text colour to suit your header, and test with both the gesture bar and the three buttons.

@@ -1,0 +1,8 @@
+/data/local/tmp/f/./: 4 files pulled, 0 skipped. 39.1 MB/s (41472064 bytes in 1.012s)
+1797861525623 ms   orange Animated JS 60.0   violet Reanimated x 53.9   green Reanimated width 113.7
+1797861529964 ms   orange Animated JS 78.3   violet Reanimated x 149.5   green Reanimated width 209.3
+1797861534346 ms   orange Animated JS 300.4   violet Reanimated x 300.4   green Reanimated width 360.2
+1797861539398 ms   orange Animated JS 300.4   violet Reanimated x 300.4   green Reanimated width 360.2
+ LOG  start 1797861525257
+ LOG  block begins 1797861528476
+ LOG  block ends 1797861533479

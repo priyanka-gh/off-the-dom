@@ -1,0 +1,120 @@
+---
+title: Images in long lists
+summary: A list of 64-point thumbnails cut from 3000 × 2000 photos, run on Android. The big images cost about 60 MB more, because React Native's automatic resizing skips images from the network. resizeMethod="resize" gave the memory back. Each image was downloaded once.
+minutes: 10
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web, a thumbnail cut from a full-size photo wastes bandwidth, and `srcset` exists to fix that. On a phone the bigger cost is memory: to draw a compressed image, the phone has to decode it into a bitmap, and the size of that bitmap depends on the image's pixels, not on the size of its box. This chapter runs one list three ways and looks at what each one costs.
+
+## The experiment
+
+The list is a `FlatList` of 60 rows, each with a 64 × 64 `Image` and a label (`snippets/lists/images-in-lists/native/ListImages.tsx.template`). Every row loads its own URL from a small local server, so each image is a separate download, and the server counts the requests. The three versions:
+
+- **small**: every row loads a 300 × 200 PNG (993 bytes).
+- **big**: every row loads the same picture at 3000 × 2000 (39 KB, because it is flat colour and compresses well).
+- **big-resize**: the big image with `resizeMethod="resize"`.
+
+`measure.sh` starts the app in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator, swipes down seven times and back up seven times, and reads the app's memory (`dumpsys meminfo`, total PSS).
+
+<Device
+  android="/shots/lists/images-in-lists/list-android.png"
+  ios="pending"
+  caption="The big variant at the bottom of its swipes. Each thumbnail is a 3000 × 2000 image drawn in a 64-point box."
+/>
+
+## What the big images cost
+
+<Verdict side="native" command="sh measure.sh" outcome="output">
+```text
+small: app memory (PSS) 225 MB, image requests 46, small: 80 images loaded
+big: app memory (PSS) 284 MB, image requests 49, big: 80 images loaded
+big-resize: app memory (PSS) 219 MB, image requests 58, big-resize: 100 images loaded
+```
+</Verdict>
+
+The swipes did not reach exactly the same row each time (the server saw 46, 49 and 58 different rows requested), so these three numbers are not a precise comparison. Two earlier runs give a cross-check. In those, a system dialog on the emulator blocked the swipes, so only the first screen of 11 images loaded:
+
+| Run | small | big | big-resize |
+|---|---|---|---|
+| first screen only | 214 MB | 267 MB | 210 MB |
+| first screen only, again | 208 MB | 272 MB | 206 MB |
+| scrolled to about row 49 | 225 MB | 284 MB | 219 MB |
+
+In all three runs, the big images cost about 60 MB more than the small ones, and with `resizeMethod="resize"` they cost no more than the small ones. The images look the same in all three versions: 64 points on this screen is 168 pixels, so neither image is shown at its full size.
+
+What did not change: every image URL was requested once. Scrolling back up showed images from Expo Go's cache, and their `onLoad` fired again as the rows remounted, which is why there are more loads (80) than requests (46).
+
+## Why auto did not resize
+
+On Android, `resizeMethod` defaults to `'auto'`. Its documentation in `ImageProps.js` says `auto` uses "heuristics to pick between `resize` and `scale`", and describes `resize` as "a software operation which changes the encoded image in memory before it gets decoded", to be used when "the image is much larger than the view". This is the heuristic, in `ReactImageView.kt` (the same in React Native 0.88.2, which ran here, and 0.89.1):
+
+```kotlin
+private fun shouldResize(imageSource: ImageSource): Boolean =
+    // Resizing is inferior to scaling. See http://frescolib.org/docs/resizing-rotating.html#_
+    // We resize here only for images likely to be from the device's camera, where the app
+    // developer
+    // has no control over the original size
+    when (resizeMethod) {
+      ImageResizeMethod.AUTO ->
+          (UriUtil.isLocalContentUri(imageSource.uri) || UriUtil.isLocalFileUri(imageSource.uri))
+      ImageResizeMethod.RESIZE -> true
+      else -> false
+    }
+```
+
+With `auto`, only images from the phone itself (`content://` and `file://` URIs, such as camera photos) are resized. An image from a URL is decoded at its full size, however small its box, on the assumption that you control what your server sends. So there are two fixes, and the server one is better because it also saves bandwidth:
+
+- Serve thumbnails at about the size they are drawn: here, 168 pixels across for a 64-point box at a pixel ratio of 2.625. Ask the server or image CDN for a size, using `PixelRatio.getPixelSizeForLayoutSize(64)`.
+- When you cannot control the source, set `resizeMethod="resize"` on Android.
+
+<Says who="tab">I would have used srcset for this and let the browser pick.</Says>
+<Says who="phone">I take a srcSet too, but only with densities like 2x. I pick by pixel ratio, not by the size of the box, so you still ask for the right size yourself.</Says>
+
+`Image` does accept `srcSet`, but `ImageSourceUtils.js` only understands pixel-density descriptors. Anything else gets a warning:
+
+```js
+const [uri, xScale = '1x'] = imageSrc.split(/\s+/);
+if (!xScale.endsWith('x')) {
+  console.warn(
+    'The provided format for scale is not supported yet. Please use scales like 1x, 2x, etc.',
+```
+
+So the width descriptors you would write on the web (`thumb-300.jpg 300w`) are not supported. The format it accepts is a density list such as `thumb.jpg 1x, thumb@3x.jpg 3x` (read from the source, not run here), where each file should be the size of the box times that density.
+
+<Aside title="Not measured here">
+<p>This test was Android only; iOS waits for Xcode. The 60 MB is this emulator's total for this list and these images, not a figure per image, and how many decoded images stay in memory depends on Android's image cache. Libraries such as <code>expo-image</code> manage caching and downsampling differently. They were not tested here.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="Your feed's avatars are 40 points, and the API returns the user's original upload, often 4000 pixels wide. Memory is high on Android. What does React Native do with those images by default?"
+  options={[
+    { text: 'Resizes them automatically, since resizeMethod defaults to auto.', why: 'auto only resizes content:// and file:// images. An http URL is decoded at full size.' },
+    { text: 'Decodes them at full size, whatever the box size.', correct: true, why: 'The heuristic skips remote images. In the run, 3000 × 2000 thumbnails cost about 60 MB more than 300 × 200 ones.' },
+    { text: 'Downloads them again each time a row scrolls back into view.', why: 'Every URL was requested once. Rows that came back loaded from the cache.' },
+  ]}
+/>
+
+<Quiz
+  question="Which change fixes both the memory and the bandwidth?"
+  options={[
+    { text: 'resizeMethod="resize" on every Image.', why: 'It fixed memory in the run, but the phone still downloads the full image before resizing it.' },
+    { text: 'Requesting avatars at about 40 × pixel ratio from the server or CDN.', correct: true, why: 'A small file downloads quickly and decodes to a small bitmap. Use <code>PixelRatio.getPixelSizeForLayoutSize(40)</code> for the pixel size.' },
+    { text: 'Wrapping the row in React.memo.', why: 'memo saves rendering work. The bitmap is the same size either way.' },
+  ]}
+/>
+
+## What to take with you
+
+- An image's memory cost depends on its pixels, not its box. Big remote thumbnails cost about 60 MB more in this list.
+- On Android, `resizeMethod="auto"` only resizes local files. Images from URLs are decoded at full size.
+- `resizeMethod="resize"` brought the memory back to the small images' level.
+- The better fix is to ask the server for the size you draw: points × pixel ratio.
+- Images in a FlatList are downloaded once; rows that remount use the cache.

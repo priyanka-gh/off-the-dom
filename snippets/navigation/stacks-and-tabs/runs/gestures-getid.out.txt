@@ -1,0 +1,39 @@
+## start
+      List mounted (instance #2)
+      Feed tab mounted (instance #1)
+## navigate to post 1
+      Post 1 mounted (instance #3)
+      state: Tabs[Feed [Llxn]{List [5KE_], Post 1 [-IXq]}, Profile [Mmdz], Settings [HJmu]] (Feed shown)
+## navigate to post 2 from post
+      Post 2 mounted (instance #4)
+      state: Tabs[Feed [Llxn]{List [5KE_], Post 1 [-IXq], Post 2 [EBWd]}, Profile [Mmdz], Settings [HJmu]] (Feed shown)
+## pop to top
+      instance #3 unmounted
+      instance #4 unmounted
+      state: Tabs[Feed [Llxn]{List [5KE_]}, Profile [Mmdz], Settings [HJmu]] (Feed shown)
+## push post 1
+      Post 1 mounted (instance #5)
+      state: Tabs[Feed [Llxn]{List [5KE_], Post 1 [tFO0]}, Profile [Mmdz], Settings [HJmu]] (Feed shown)
+## push post 3 from post
+      Post 3 mounted (instance #6)
+      state: Tabs[Feed [Llxn]{List [5KE_], Post 1 [tFO0], Post 3 [trEN]}, Profile [Mmdz], Settings [HJmu]] (Feed shown)
+## navigate to post 1 from post
+      state: Tabs[Feed [Llxn]{List [5KE_], Post 3 [trEN], Post 1 [tFO0]}, Profile [Mmdz], Settings [HJmu]] (Feed shown)
+## pop to top
+      instance #6 unmounted
+      instance #5 unmounted
+      state: Tabs[Feed [Llxn]{List [5KE_]}, Profile [Mmdz], Settings [HJmu]] (Feed shown)
+## push post 1
+   could not find it
+## push post 3 from post
+   could not find it
+## popTo post 1 from post
+   could not find it
+## pop to top
+   could not find it
+## push post 1
+   could not find it
+## push post 3 from post
+   could not find it
+## push post 3 from post
+   could not find it

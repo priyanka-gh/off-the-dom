@@ -1,0 +1,6 @@
+ LOG  root view height 914.3
+ LOG  window height 838.5
+ LOG  root view height 914.3
+ LOG  focused; input at y=789.7 to 846.5
+ LOG  keyboardDidShow: height 312.4, top at y=577.9
+ LOG  input now at y=789.7 to 846.5

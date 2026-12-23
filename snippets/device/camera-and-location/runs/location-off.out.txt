@@ -1,0 +1,14 @@
+   screen: "For a better experience, turn on device location, which uses Google’s location service " "No thanks" "OK" 
+   (no "Close" on screen)
+   screen: "For a better experience, turn on device location, which uses Google’s location service " "No thanks" "OK" 
+   script: tap "No thanks"
+== app log
+[off]    527 ms  permission granted; hasServicesEnabledAsync false
+[off]    533 ms  getCurrentPositionAsync, mayShowUserSettingsDialog false: asking
+[off]    573 ms  AppState active
+[off]    600 ms    threw "Current location is unavailable. Make sure that location services are enabled" after 67 ms
+[off]    601 ms  getCurrentPositionAsync, mayShowUserSettingsDialog true: asking
+[off]    686 ms  AppState background
+[off]  33564 ms    threw "Location request failed due to unsatisfied device settings" after 32963 ms
+[off]  33564 ms  done
+[off]  33651 ms  AppState active

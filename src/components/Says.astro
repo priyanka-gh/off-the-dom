@@ -1,0 +1,50 @@
+---
+// One line of dialogue. The tab speaks for the reader's web React instincts,
+// the phone answers for the platform and React Native.
+import Tab from './Tab.astro';
+import Phone from './Phone.astro';
+interface Props { who: 'tab' | 'phone' }
+const { who } = Astro.props;
+---
+
+<div class:list={['says', who]}>
+  {who === 'tab' ? <Tab /> : <Phone />}
+  <div class="bubble"><b>{who === 'tab' ? 'Tab' : 'Phone'}:</b> <slot /></div>
+</div>
+
+<style>
+  .says {
+    display: grid;
+    grid-template-columns: 58px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .says.phone {
+    grid-template-columns: 1fr 58px;
+  }
+  .says.phone :global(svg) {
+    order: 2;
+  }
+  .bubble {
+    padding: 13px 18px 14px;
+    border-radius: 4px 20px 20px 20px;
+    background: var(--web-wash);
+    font-size: 1.09rem;
+    line-height: 1.55;
+  }
+  .phone .bubble {
+    border-radius: 20px 4px 20px 20px;
+    background: var(--nat-wash);
+  }
+  .bubble b {
+    font-family: var(--head);
+  }
+  .bubble :global(p) {
+    display: inline;
+    margin: 0;
+  }
+  /* Consecutive lines of one exchange sit closer together. */
+  :global(.prose) > .says + .says {
+    margin-top: 0.85rem;
+  }
+</style>

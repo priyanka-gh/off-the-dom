@@ -1,0 +1,188 @@
+---
+title: Stacks and tabs
+summary: Tabs that mount only when first opened and then never let go, a stack inside each tab, and navigate, push and popTo logged screen by screen. Without getId, navigate and popTo match screens by name only, which surprised this chapter's author. With getId they match by id.
+minutes: 13
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+Most apps combine the two navigators React Navigation is best known for. A tab bar at the bottom switches between a few top-level sections, and each section has its own stack of screens. This chapter builds that shape, with a Feed tab whose stack shows a list and posts, plus Profile and Settings tabs, and logs every mount, unmount and navigation state change while a script taps through it.
+
+The screen is `snippets/navigation/stacks-and-tabs/native/StacksTabs.tsx`, using `@react-navigation/bottom-tabs` 7.23.0 and `@react-navigation/native-stack` 7.21.3 in Expo Go on an Android 15 emulator. Each screen component logs when it mounts and unmounts, with an instance number, so a screen that only receives new params is not mistaken for a new one. The navigation state is printed as a tree, with the last four characters of each route's key:
+
+```text
+Tabs[Feed [TwoO]{List [cj3L], Post 2 [O4WW], Post 3 [rSbH]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+```
+
+Here the Feed tab's stack holds List, Post 2 and Post 3, with Post 3 on top. The whole script ran twice and gave the same mounts, unmounts and states; only the random keys differed. The logs below are from the second run (`runs/gestures.out.txt`).
+
+<Device
+  android="/shots/navigation/stacks-and-tabs/post-android.png"
+  ios="pending"
+  caption="A post in the Feed tab's stack: the stack's header with its back arrow above, the tab bar below."
+/>
+
+## Tabs mount late and stay mounted
+
+<Verdict side="native" command="sh gestures.sh   (tab steps)" outcome="output">
+```text
+## start
+      List mounted (instance #2)
+      Feed tab mounted (instance #1)
+## push post 3 from post   (after opening posts 1 and 2)
+      Post 3 mounted (instance #4)
+## tab-profile
+      Profile tab mounted (instance #5)
+## profile add one
+## profile add one
+## tab-feed
+   on screen: text="Post 3"
+## tab-profile
+   on screen: content-desc="profile-count-2"
+## tab-feed
+## tab-feed
+      instance #3 unmounted
+      instance #4 unmounted
+      state: Tabs[Feed [TwoO]{List [cj3L]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+```
+</Verdict>
+
+Three behaviours show up:
+
+- **Tabs are lazy.** At start, only the Feed tab mounted. Profile mounted the first time it was tapped, and Settings, which the script never opened, never mounted at all. A tab costs nothing until the user visits it.
+- **Tabs then stay mounted.** Switching to Profile did not unmount Feed. Coming back, Feed was still on Post 3, deep in its own stack. Profile's count was still 2 after a trip to Feed. Like the screens under a stack in the previous chapter, a tab the user is not looking at is still running.
+- **Tapping the tab you are on pops its stack.** The second tap on Feed while Feed was shown unmounted Post 2 and Post 3 and went back to List. The tab navigator did this by default; the screen code asked for nothing.
+
+<Says who="tab">So every tab the user has opened is mounted, plus every screen in every tab's stack?</Says>
+<Says who="phone">Yes. That is how Feed was still on Post 3 when you came back. It is also why the focus effects from the last chapter matter: four tabs with stacks can be a lot of mounted screens.</Says>
+
+## navigate, push and popTo
+
+The stack gives you several ways to open a screen. They differ in what happens when a screen with the same name is already in the stack, and the run was not what I expected.
+
+<Verdict side="native" command="sh gestures.sh   (stack steps)" outcome="output">
+```text
+## navigate to post 1
+      Post 1 mounted (instance #3)
+      state: ...{List [cj3L], Post 1 [O4WW]}...
+## navigate to post 2 from post
+      instance #3 now shows Post 2
+      state: ...{List [cj3L], Post 2 [O4WW]}...
+## push post 3 from post
+      Post 3 mounted (instance #4)
+      state: ...{List [cj3L], Post 2 [O4WW], Post 3 [rSbH]}...
+   ...
+## push post 3 from post   (stack is List, Post 1)
+      Post 3 mounted (instance #7)
+## push post 3 from post
+      Post 3 mounted (instance #8)
+      state: ...{List [cj3L], Post 1 [0Vwt], Post 3 [M-zr], Post 3 [zFOz]}...
+
+   --- navigate to a route lower in the stack
+## navigate to post 1 from post   (stack is List, Post 1, Post 3)
+      instance #10 now shows Post 1
+      state: ...{List [cj3L], Post 1 [zNFm], Post 1 [mRnB]}...
+## popTo post 1 from post   (stack is List, Post 1, Post 3)
+      instance #12 now shows Post 1
+      state: ...{List [cj3L], Post 1 [egjG], Post 1 [o7v_]}...
+```
+</Verdict>
+
+- **`push` always adds a screen.** Pushing Post 3 twice gave two Post 3 screens, each a new instance.
+- **`navigate` from a Post to another Post did not open a new screen.** It gave the Post already on top new params: the same instance (#3) and the same route key (`O4WW`), now showing Post 2. Pressing back from there goes to List, not to Post 1.
+- **`navigate` and `popTo` to Post 1 did not go back to the Post 1 lower in the stack.** Both gave the Post on top Post 1's params, leaving two screens that both show Post 1.
+
+The router's source explains it. This is the `NAVIGATE` case in `@react-navigation/routers` 7.6.6's `StackRouter.js`:
+
+```js
+let route;
+if (id !== undefined) {
+  route = state.routes.findLast(route => route.name === action.payload.name && id === getId?.({
+    params: route.params
+  }));
+} else if (action.type === 'NAVIGATE') {
+  const currentRoute = state.routes[state.index];
+
+  // If the route matches the current one, then navigate to it
+  if (action.payload.name === currentRoute.name) {
+    route = currentRoute;
+  } else if (action.payload.pop) {
+    route = state.routes.findLast(route => route.name === action.payload.name);
+  }
+}
+```
+
+Without an id, a route is identified only by its **name**. "Post 1" and "Post 3" are both just `Post`, so when the screen on top is a `Post`, it counts as a match, whatever its params. `POP_TO` has the same `else if` on the current route's name.
+
+## getId: screens identified by their params
+
+The `id` in that code comes from the screen's `getId` option. Give it one and routes are matched by name and id:
+
+```tsx
+<Stack.Screen name="Post" component={Post} getId={({ params }) => params.id} />
+```
+
+The same steps with `getId` (`StacksTabsGetId.tsx`), each from a fresh start:
+
+<Verdict side="native" command="sh popto.sh; sh pushsame.sh; sh gestures-getid.sh" outcome="output">
+```text
+## navigate to post 2 from post   (stack is List, Post 1)
+      Post 2 mounted (instance #4)
+      state: ...{List [5KE_], Post 1 [-IXq], Post 2 [EBWd]}...
+## popTo post 1 from post   (stack is List, Post 1, Post 3)
+      instance #4 unmounted
+      state: ...{List [cxSN], Post 1 [og2u]}...
+## push post 3 from post   (Post 3 already on top)
+      state: ...{List [MWRr], Post 1 [qyqv], Post 3 [zvCn]}...
+## navigate to post 1 from post   (stack is List, Post 1, Post 3)
+      state: ...{List [5KE_], Post 3 [trEN], Post 1 [tFO0]}...
+```
+</Verdict>
+
+Now each id is its own screen. `navigate` to Post 2 opened a new screen. `popTo` Post 1 popped Post 3 and went back to the existing Post 1. `push` of a Post 3 that was already on top did nothing, because `PUSH` goes through the same code. And `navigate` to a Post 1 lower in the stack *moved* that screen to the top (same key, `tFO0`, no new mount), leaving List, Post 3, Post 1.
+
+That last case went wrong on screen in both runs that did it. Once, after popping to the top, the Feed tab was blank above the tab bar, although the state said List was shown. The other time, after one step back, Post 3 was drawn without its header or back arrow:
+
+<Device
+  android="/shots/navigation/stacks-and-tabs/reorder-glitch-android.png"
+  ios="pending"
+  caption="After navigate moved Post 1 to the top and back was pressed: the state says Post 3 is shown, but its header is missing."
+/>
+
+The cause was not investigated, so this is a note about these versions in Expo Go, not a diagnosis. But it is a reason to prefer `popTo` to go back to a screen, and `push` to open a new one, over relying on `navigate` to reorder the stack.
+
+<Aside title="Which to use">
+<p>Open a detail screen with <code>push</code> when another detail screen with the same name may already be on top, such as a post linking to another post. Go back to a known screen with <code>popTo</code>, and add <code>getId</code> if several screens share a name. Use <code>navigate</code> to move between screens with different names, such as from a list to its settings.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A Post screen has a 'Related post' link that calls <code>navigation.navigate('Post', { id: related.id })</code>. The screen has no getId. The user taps a related post, then presses back. Where do they land?"
+  options={[
+    { text: 'On the first post.', why: 'That would need a second Post screen. In the run, navigate gave the Post on top new params instead of adding a screen.' },
+    { text: 'On whatever was before the first post, such as the list.', correct: true, why: 'The first Post screen was reused for the related post, so only one Post is in the stack. Use push for this link.' },
+    { text: 'Nowhere: navigate to the same screen does nothing.', why: 'It does something: the params change. The run logged the same instance showing Post 2.' },
+  ]}
+/>
+
+<Quiz
+  question="An app has four tabs. A user opens all four, and in each tab opens two screens on top of its first one. How many screens are mounted?"
+  options={[
+    { text: 'One: the screen being shown.', why: 'Tabs stay mounted once opened, and so does every screen in their stacks.' },
+    { text: 'Four: one per tab.', why: 'Each tab keeps its whole stack. Coming back to Feed in the run, it was still on Post 3 with Post 2 under it.' },
+    { text: 'Twelve: three per tab.', correct: true, why: 'Tabs mount when first opened and are not unmounted when you leave, and each keeps all three screens in its stack.' },
+  ]}
+/>
+
+## What to take with you
+
+- Tabs mount the first time they are opened, then stay mounted with their state and their own stack.
+- Tapping the tab you are already on popped its stack back to the top.
+- `push` always adds a screen. Without `getId`, `navigate` and `popTo` match by screen name only, so a Post on top is reused for any post.
+- With `getId`, screens are matched by id: `popTo` goes back to the right one, and `push` of the same id on top does nothing.
+- `navigate` to a screen lower in the stack reorders the stack; in both runs here the display went wrong afterwards.

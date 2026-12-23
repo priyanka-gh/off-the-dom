@@ -1,0 +1,33 @@
+   script: tap "While using the app"
+   script: geo fix 48.85840, 2.29550
+   script: geo fix 48.85840, 2.29650
+   script: geo fix 48.85840, 2.29750
+   script: geo fix 48.85840, 2.29850
+   script: geo fix 48.85840, 2.29950
+== app log
+[loc]    297 ms  navigator keys: product; navigator.geolocation undefined
+[loc]    349 ms  getCurrentPositionAsync without permission: threw Not authorized to use location services after 48 ms
+[loc]  10379 ms  permission: granted
+[loc]  10476 ms  getLastKnownPositionAsync: null after 95 ms
+[loc]  14951 ms  getCurrentPositionAsync: 48.85840, 2.29450 (accuracy 5 m, fix 23 ms old) after 4453 ms
+[loc]  14961 ms  watching
+[loc]  15000 ms  watch update 1: 48.85840, 2.29450 (accuracy 5 m, fix 72 ms old)
+[loc]  18863 ms  watch update 2: 48.85840, 2.29545 (accuracy 5 m, fix 14 ms old)
+[loc]  19972 ms  watch update 3: 48.85840, 2.29550 (accuracy 5 m, fix 17 ms old)
+[loc]  20974 ms  watch update 4: 48.85840, 2.29550 (accuracy 5 m, fix 16 ms old)
+[loc]  21978 ms  watch update 5: 48.85840, 2.29644 (accuracy 5 m, fix 11 ms old)
+[loc]  22997 ms  watch update 6: 48.85840, 2.29651 (accuracy 5 m, fix 24 ms old)
+[loc]  23999 ms  watch update 7: 48.85840, 2.29650 (accuracy 5 m, fix 14 ms old)
+[loc]  24997 ms  watch update 8: 48.85840, 2.29741 (accuracy 5 m, fix 12 ms old)
+[loc]  26013 ms  watch update 9: 48.85840, 2.29752 (accuracy 5 m, fix 19 ms old)
+[loc]  27026 ms  watch update 10: 48.85840, 2.29752 (accuracy 5 m, fix 20 ms old)
+[loc]  28023 ms  watch update 11: 48.85840, 2.29751 (accuracy 5 m, fix 14 ms old)
+[loc]  29043 ms  watch update 12: 48.85840, 2.29844 (accuracy 5 m, fix 18 ms old)
+[loc]  30045 ms  watch update 13: 48.85840, 2.29853 (accuracy 5 m, fix 13 ms old)
+[loc]  31064 ms  watch update 14: 48.85840, 2.29852 (accuracy 5 m, fix 29 ms old)
+[loc]  32053 ms  watch update 15: 48.85840, 2.29945 (accuracy 5 m, fix 11 ms old)
+[loc]  33071 ms  watch update 16: 48.85840, 2.29953 (accuracy 5 m, fix 16 ms old)
+[loc]  33987 ms  stopped watching after 16 updates
+[loc]  37999 ms  updates in the 4 s after remove(): 0
+[loc]  42154 ms  navigator.geolocation after the polyfill: 48.85840, 2.29950 (accuracy 5 m, fix 38 ms old)
+[loc]  42157 ms  done

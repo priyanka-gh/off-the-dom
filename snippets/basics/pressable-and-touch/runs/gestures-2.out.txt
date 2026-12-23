@@ -1,0 +1,33 @@
+pixels per unit: 2.625
+a-main: 42 158 1038 307 | b-slop: 147 349 252 454 | c-noslop: 567 349 672 454 | row-3: 45 986 1035 1135 
+
+## 1. tap A
+A          onPressIn    +0 ms
+A          onPress      +22 ms
+A          onPressOut   +140 ms
+
+## 2. hold A for 1000 ms
+A          onPressIn    +0 ms
+A          onLongPress  +520 ms
+A          onPressOut   +1016 ms
+
+## 3. press A, slide 500 px down, lift
+A          onPressIn    +0 ms
+A          onPressOut   +253 ms
+
+## 4. tap 16 units (42 px) right of B's edge (B has hitSlop 24)
+B slop     onPressIn    +0 ms
+B slop     onPress      +2 ms
+B slop     onPressOut   +135 ms
+
+## 5. tap 16 units (42 px) right of C's edge (C has no hitSlop)
+(nothing logged)
+
+## 6. tap D (disabled)
+(nothing logged)
+
+## 7. swipe up 400 px starting on row 3
+row 3      onPressIn    +0 ms
+row 3      onPressOut   +133 ms
+
+## 8. screenshot taken 0.8 s into a 2 s hold on A

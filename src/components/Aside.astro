@@ -1,0 +1,38 @@
+---
+// A sticky note stuck to the page: caveats, reassurance, things worth a second look.
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<aside class="sticky">
+  <p class="title hand">{title}</p>
+  <slot />
+</aside>
+
+<style>
+  .sticky {
+    padding: 1.1rem 1.35rem 1.25rem;
+    background: var(--sun-wash);
+    border-radius: 3px 3px 18px 3px;
+    box-shadow: 4px 5px 0 var(--line);
+    transform: rotate(-0.6deg);
+    font-size: 1.08rem;
+    line-height: 1.55;
+  }
+  .title {
+    margin: 0 0 0.35rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .sticky :global(p) {
+    margin: 0;
+  }
+  .sticky :global(p + p) {
+    margin-top: 0.65rem;
+  }
+  .sticky :global(code) {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+</style>

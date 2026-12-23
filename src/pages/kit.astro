@@ -1,0 +1,93 @@
+---
+// A gallery of the figure components, for checking them while writing chapters.
+// The numbers in the Layout example are the measured ones from
+// snippets/basics/flexbox/measure.out.txt.
+import Base from '../layouts/Base.astro';
+import Threads from '../components/Threads.astro';
+import Flow from '../components/Flow.astro';
+import Layout from '../components/Layout.astro';
+import Device from '../components/Device.astro';
+import Snack from '../components/Snack.astro';
+import Says from '../components/Says.astro';
+import Verdict from '../components/Verdict.astro';
+import Aside from '../components/Aside.astro';
+---
+
+<Base title="Component gallery">
+  <meta slot="head" name="robots" content="noindex" />
+  <main id="main" class="prose" style="max-width: 980px; margin: 0 auto; padding: 2rem;">
+    <h2>Says</h2>
+    <Says who="tab">I set position absolute. Why is it inside the card?</Says>
+    <Says who="phone">Every view here is already position relative. You were always inside the card.</Says>
+
+    <h2>Flow</h2>
+    <Flow
+      stages={[
+        { title: 'Render', code: '<View />', note: 'React runs your components', tone: 'js' },
+        { title: 'Commit', note: 'Yoga works out sizes and positions', tone: 'sun' },
+        { title: 'Mount', note: 'Native views change on screen', tone: 'ui' },
+      ]}
+      caption="A caption for the figure."
+    />
+
+    <h2>Threads</h2>
+    <Threads
+      frames={6}
+      code={['onPress={() => {', '  setOpen(true);', '  sortAll(items);', '}}']}
+      steps={[
+        {
+          line: 2,
+          say: 'A tap arrives. React renders the change, and the screen updates in the next frame.',
+          js: [{ from: 0.1, to: 0.7, label: 'render' }],
+          ui: [{ from: 1, to: 1.6, label: 'mount' }],
+          hands: [{ from: 'js', at: 0.7, arrive: 1, label: 'commit' }],
+        },
+        {
+          line: 3,
+          say: 'Now the same handler sorts a long list first. The JS thread is busy for three frames.',
+          js: [{ from: 0.1, to: 3.4, label: 'sortAll(items)', look: 'warn' }],
+          ui: [{ from: 3.6, to: 4.2, label: 'mount' }],
+          dropped: [1, 2, 3],
+        },
+      ]}
+    />
+
+    <h2>Layout</h2>
+    <Layout
+      frame={{ w: 300, h: 40, label: '300 wide' }}
+      web={[
+        { label: 'a', x: 0, y: 0, w: 100, h: 40 },
+        { label: 'b', x: 100, y: 0, w: 100, h: 40 },
+        { label: 'c', x: 200, y: 0, w: 100, h: 40 },
+      ]}
+      native={[
+        { label: 'a', x: 0, y: 0, w: 150, h: 40 },
+        { label: 'b', x: 150, y: 0, w: 150, h: 40 },
+        { label: 'c', x: 300, y: 0, w: 150, h: 40, look: 'sun' },
+      ]}
+      webNote="shrunk to fit"
+      nativeNote="kept their width"
+    />
+
+    <h2>Verdict</h2>
+    <Verdict side="tool" command="node measure.mjs" outcome="output">
+```text
+chrome 159.0.8154.6, yoga-layout 3.2.1
+```
+    </Verdict>
+
+    <h2>Aside</h2>
+    <Aside title="A sticky note">
+      <p>For caveats and reassurance.</p>
+    </Aside>
+
+    <h2>Device (pending)</h2>
+    <Device pending="The red error screen this sample produces, on iOS and Android." />
+
+    <h2>Snack</h2>
+    <Snack
+      task="This screen crashes. Find the text that is not inside a <code>Text</code>."
+      code={`import { View, Text } from 'react-native';\n\nexport default function App() {\n  return (\n    <View style={{ padding: 40 }}>\n      Hello\n    </View>\n  );\n}\n`}
+    />
+  </main>
+</Base>

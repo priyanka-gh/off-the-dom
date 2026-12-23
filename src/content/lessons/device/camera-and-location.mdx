@@ -1,0 +1,252 @@
+---
+title: Camera and location
+summary: "The browser's navigator.geolocation and getUserMedia are not on a phone, so two Expo modules take their place. A watched position followed every move of the GPS. A camera preview mounted before permission stayed black after the user said yes, with no error. With location switched off, asking for a position opened a dialog of its own."
+minutes: 13
+---
+
+import Compare from '../../../components/Compare.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+Suppose you are building an app for reporting potholes. It needs a photo and a place. On the web you would reach for `navigator.mediaDevices.getUserMedia()` and `navigator.geolocation`, and the browser would ask the user, open the camera, find the position and hand you the results. This chapter does both jobs on Android 15 with `expo-camera` 58.0.15 and `expo-location` 58.0.24, and looks at what goes wrong when permission, or the phone itself, is not ready.
+
+## What the browser gives you
+
+First, the web side. A small page asked Chrome for a position and for one photo, using Chrome's built-in fake camera and a position set by the test:
+
+<Verdict side="web" command="node ../device/camera-and-location/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+== http://127.0.0.1, both allowed: {"secure":true,"geolocation":"object","mediaDevices":"object"}
+getCurrentPosition: 48.8584, 2.2945, accuracy 5 m
+getUserMedia: 640x480 image/jpeg, 32 KB, in memory as a Blob
+== http://127.0.0.1, both refused: {"secure":true,"geolocation":"object","mediaDevices":"object"}
+getCurrentPosition: error code 1: User denied Geolocation
+getUserMedia: threw NotAllowedError: Permission denied
+== http://insecure.test: {"secure":false,"geolocation":"object","mediaDevices":"undefined"}
+getCurrentPosition: error code 1: Only secure origins are allowed (see: https://goo.gl/Y0ZkNV).
+getUserMedia: threw TypeError: Cannot read properties of undefined (reading 'getUserMedia')
+```
+</Verdict>
+
+Both features are part of the browser, and both are kept behind a rule: the page must come from a secure origin. On plain `http` from another host, `mediaDevices` was not even there.
+
+The same objects on the phone:
+
+<Verdict side="native" command="sh location.sh, sh camera.sh" outcome="output">
+```text
+[loc]    297 ms  navigator keys: product; navigator.geolocation undefined
+[cam]    354 ms  navigator.mediaDevices undefined; permission undetermined
+```
+</Verdict>
+
+React Native has a `navigator`, with one key on it, `product`. There is no geolocation and no camera. There is no secure origin rule either, because there is no origin. What stands in its place is a permission, and a list. An Android app must declare in its manifest (a file built into the app) every permission it may ask for, and an iOS app must include a sentence explaining each one. The Expo modules add these when your app is built. Expo Go already contains them, which is why the samples here ran without that step.
+
+## Asking for a position
+
+<Compare webSays="the browser asks when you call" nativeSays="you ask, then you call">
+<Fragment slot="web">
+```js
+navigator.geolocation.getCurrentPosition(
+  (p) => show(p.coords),
+  (e) => explain(e.message),
+);
+```
+</Fragment>
+<Fragment slot="native">
+```tsx
+const { granted } =
+  await Location.requestForegroundPermissionsAsync();
+if (!granted) return explain();
+const p = await Location.getCurrentPositionAsync();
+show(p.coords);
+```
+</Fragment>
+</Compare>
+
+The difference is who asks. The test app (`snippets/device/camera-and-location/native/Where.tsx`) called `getCurrentPositionAsync()` before asking, and then after. The script had set the emulator's GPS to a spot beside the Eiffel Tower:
+
+<Verdict side="native" command="sh location.sh" outcome="output">
+```text
+[loc]    349 ms  getCurrentPositionAsync without permission: threw Not authorized to use location services after 48 ms
+[loc]  10379 ms  permission: granted
+[loc]  10476 ms  getLastKnownPositionAsync: null after 95 ms
+[loc]  14951 ms  getCurrentPositionAsync: 48.85840, 2.29450 (accuracy 5 m, fix 23 ms old) after 4453 ms
+```
+</Verdict>
+
+Without permission there was no dialog. The call threw. The chapter on permissions covers how to ask, and what to do when the answer is no.
+
+The last two lines are a choice you have to make. `getCurrentPositionAsync()` waits for a new **fix**, a freshly measured position, and here that took about four and a half seconds. `getLastKnownPositionAsync()` answers at once with whatever the phone already has, which may be old, or `null`, as it was here. A good screen uses both: show the last known position if there is one, and replace it when the new fix arrives. Either way, design for the wait. An emulator's GPS is not a phone's, so do not take four seconds as the figure for a real one.
+
+If a web library insists on `navigator.geolocation`, `Location.installWebGeolocationPolyfill()` puts one there. In the same run, it returned the position the script had set last.
+
+## Following a moving phone
+
+`watchPositionAsync()` is the counterpart of the web's `watchPosition()`. The script moved the GPS east by 0.001 degrees every three seconds, five times, ending at 2.29950. The app logged every update for 19 seconds, then stopped. These are the first five updates, and the end:
+
+<Verdict side="native" command="sh location.sh   (trimmed)" outcome="output">
+```text
+[loc]  15000 ms  watch update 1: 48.85840, 2.29450 (accuracy 5 m, fix 72 ms old)
+[loc]  18863 ms  watch update 2: 48.85840, 2.29545 (accuracy 5 m, fix 14 ms old)
+[loc]  19972 ms  watch update 3: 48.85840, 2.29550 (accuracy 5 m, fix 17 ms old)
+[loc]  20974 ms  watch update 4: 48.85840, 2.29550 (accuracy 5 m, fix 16 ms old)
+[loc]  21978 ms  watch update 5: 48.85840, 2.29644 (accuracy 5 m, fix 11 ms old)
+...
+[loc]  33071 ms  watch update 16: 48.85840, 2.29953 (accuracy 5 m, fix 16 ms old)
+[loc]  33987 ms  stopped watching after 16 updates
+[loc]  37999 ms  updates in the 4 s after remove(): 0
+```
+</Verdict>
+
+The updates followed every move. Look closely and some are not places the script ever set: 2.29545 and 2.29644 fall a little short of the new position, and 2.29953 is a little past it. The script never set those numbers, so something between the GPS and the app adjusted them. Treat a position as an estimate, use `coords.accuracy` (in metres), and never compare two positions with `===`.
+
+The app asked for an update every second with `timeInterval: 1000` and `distanceInterval: 0`. If you leave those out, the `accuracy` option chooses them. In `expo-location`'s `LocationHelpers.kt` for Android, `Balanced`, the default, means every 3 seconds and only after 100 metres. `High` means every 2 seconds and 50 metres. If your dot on the map does not move as you walk across a room, that is why.
+
+A watch costs battery for as long as it runs, so it must stop with the screen that started it. There is a trap here for effects: `watchPositionAsync()` returns a promise, so the component may unmount before the subscription exists.
+
+```tsx
+useEffect(() => {
+  let sub: Location.LocationSubscription | undefined;
+  let gone = false;
+  Location.watchPositionAsync({ accuracy: Location.Accuracy.High }, setPlace)
+    .then((s) => { if (gone) s.remove(); else sub = s; })
+    .catch(() => { /* no permission, or location is off */ });
+  return () => { gone = true; sub?.remove(); };
+}, []);
+```
+
+Remember also that a screen under another one in a stack stays mounted, as the chapter called "Screens, not URLs" showed. Its watch keeps running too, unless you stop it when the screen loses focus.
+
+## When location is off for the whole phone
+
+Permission is not the only switch. The user can turn location off for every app. `location-off.sh` did that, with the app's permission still granted, and asked twice:
+
+<Verdict side="native" command="sh location-off.sh" outcome="output">
+```text
+[off]    527 ms  permission granted; hasServicesEnabledAsync false
+[off]    533 ms  getCurrentPositionAsync, mayShowUserSettingsDialog false: asking
+[off]    573 ms  AppState active
+[off]    600 ms    threw "Current location is unavailable. Make sure that location services are enabled" after 67 ms
+[off]    601 ms  getCurrentPositionAsync, mayShowUserSettingsDialog true: asking
+[off]    686 ms  AppState background
+[off]  33564 ms    threw "Location request failed due to unsatisfied device settings" after 32963 ms
+[off]  33564 ms  done
+[off]  33651 ms  AppState active
+```
+</Verdict>
+
+With `mayShowUserSettingsDialog: false`, it failed at once. With `true`, which is the default, the call opened this:
+
+<Device
+  android="/shots/device/camera-and-location/location-off-android.png"
+  ios="pending"
+  caption="Opened by getCurrentPositionAsync() with location switched off. The option is Android only."
+/>
+
+The promise then waited for the user. It rejected only after the script tapped "No thanks", 33 seconds later. So a call that looks like reading a value can put a dialog on the screen, send your app to the background, and take as long as the user does. If you ask for a position without the user having tapped anything, pass `false` and handle the error. `permission.granted` does not promise a position, so check `hasServicesEnabledAsync()` as well.
+
+## The camera is a view
+
+On the web, the camera is a stream that you attach to a `<video>`, and a photo is a frame you draw on a canvas. In `expo-camera`, the preview is a component, `<CameraView>`, and it takes the photo itself, through a ref.
+
+That suggests a natural mistake: render the preview, then ask for permission. The test app (`native/Camera.tsx`) does that on purpose. The dialog appeared over a black preview:
+
+<Device
+  android="/shots/device/camera-and-location/dialog-android.png"
+  ios="pending"
+  caption="The camera permission dialog, over a CameraView that was mounted too early."
+/>
+
+<Verdict side="native" command="sh camera.sh" outcome="output">
+```text
+[cam]   4376 ms  preview mounted without permission for 4 s: onCameraReady did not fire
+[cam]  16952 ms  permission: granted
+[cam]  20972 ms  same preview, 4 s after the grant: onCameraReady did not fire
+[cam]  20973 ms  mounting a new preview
+[cam]  21683 ms  preview 2: onCameraReady
+```
+</Verdict>
+
+The user said yes, and four seconds later the preview still had not started. There was no error, and `onMountError` never fired. Mounting a new `CameraView` (the app changed its `key`) worked in under a second. A second run went the same way.
+
+<Says who="tab">The user allowed it. Why is the preview still black?</Says>
+<Says who="phone">That view started before you had permission. Give me a new one, or wait for the yes before you mount the first.</Says>
+
+So do not mount the preview until permission is granted, and do not offer the shutter until `onCameraReady` has fired:
+
+```tsx
+const [permission, request] = useCameraPermissions();
+const camera = useRef<CameraView>(null);
+const [ready, setReady] = useState(false);
+
+if (!permission) return null; // still checking
+if (!permission.granted) return <Button title="Use the camera" onPress={request} />;
+
+return (
+  <View style={{ flex: 1 }}>
+    <CameraView ref={camera} style={{ flex: 1 }} onCameraReady={() => setReady(true)} />
+    <Button title="Take photo" disabled={!ready} onPress={shoot} />
+  </View>
+);
+```
+
+## A photo is a file
+
+With the second preview ready, the app took two photos and showed the second in an `Image`:
+
+<Device
+  android="/shots/device/camera-and-location/photo-android.png"
+  ios="pending"
+  caption="Top: the live preview of the emulator's drawn scene. Bottom: the photo. The preview crops the scene to fill its box; the photo has all of it."
+/>
+
+<Verdict side="native" command="sh camera.sh   (paths shortened)" outcome="output">
+```text
+[cam]  26113 ms  takePictureAsync quality 1: 1392x1856 .jpg, 60 KB, base64 string 82532 characters, file:///data/user/0/host.exp.exponent/cache/.../Camera/5ab7918d-b033-4c66-bea0-2411ee21fdcd.jpg after 2550 ms
+[cam]  27781 ms  takePictureAsync quality 0.5: 1392x1856 .jpg, 27 KB, base64 string 36220 characters, file:///data/user/0/host.exp.exponent/cache/.../Camera/59ef4b01-aef5-49b1-bf06-57735d7ac854.jpg after 1667 ms
+```
+</Verdict>
+
+Chrome gave a Blob in memory. The phone wrote a file and returned its address. Three things follow.
+
+**The file is temporary.** The path contains `cache`, and the documentation comment on `takePictureAsync` says "the local image URI is temporary". If the user should still have the photo next week, copy it somewhere permanent, or upload it.
+
+**Keep the address, not the picture.** The sample asked for `base64: true` in order to measure size. That puts the whole photo into a JavaScript string: 82,532 characters for a 60 KB file. This drawn scene compresses very well, and a photo of a real street would be far larger. Leave `base64` out, keep `uri` in state, and give it to `Image`.
+
+**Quality is about bytes, not pixels.** Quality 0.5 kept all 1392 by 1856 pixels and halved the file, from 60 KB to 27 KB.
+
+<Aside title="Not covered here">
+<p>Video, barcode scanning, the photo library and location in the background were not run. The camera was the emulator's drawn scene, so nothing here says how fast or how good a real phone's camera is. iOS was not run.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="Your screen renders CameraView and asks for camera permission in an effect. The user allows it. What happened in the runs?"
+  options={[
+    { text: 'The preview started as soon as permission was granted.', why: 'It was still black four seconds later, in both runs.' },
+    { text: 'The preview stayed black, with no error, until a new CameraView was mounted.', correct: true, why: 'Render CameraView only once permission.granted is true, and this cannot happen.' },
+    { text: 'onMountError fired and explained the problem.', why: 'It never fired. Nothing in the log pointed to the cause.' },
+  ]}
+/>
+
+<Quiz
+  question="Location permission is granted, and getCurrentPositionAsync() has not settled after 20 seconds on Android. Which explanation fits what you saw here?"
+  options={[
+    { text: 'Permission must have been revoked.', why: 'Without permission the call threw within 48 ms.' },
+    { text: 'Location is off for the whole phone, and the call is waiting for the user to answer a dialog.', correct: true, why: 'The promise settles only when the user answers. Pass mayShowUserSettingsDialog: false to fail at once instead.' },
+    { text: 'It is returning the last known position, which is slow.', why: 'That is getLastKnownPositionAsync(), and it answered in under 100 ms.' },
+  ]}
+/>
+
+## What to take with you
+
+- `navigator.geolocation` and `navigator.mediaDevices` are not there. `expo-location` and `expo-camera` do their jobs, and you ask for permission yourself, first.
+- A new position takes seconds. Show the last known one if there is one, and treat every position as an estimate.
+- Stop every watch with `remove()`, including when the component unmounts before the subscription arrives.
+- Permission is not enough: location can be off for the whole phone, and by default asking for a position then opens a dialog.
+- Mount `CameraView` only after permission is granted. The photo is a temporary file, so keep its `uri` and copy it if it matters.

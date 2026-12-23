@@ -1,0 +1,109 @@
+---
+title: Why re-renders cost more on a phone
+summary: The same 140 rows re-rendered by the same React code, timed in Chrome and on a phone. A re-render that fits in a frame on the desktop takes about nine frames on the phone, React.memo brings it back, and one inline object undoes memo completely.
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web, a component that re-renders more than it needs to is usually a tidiness problem. You notice it in the profiler, not on the screen. On a phone the same habit shows up as stutter, because the same work takes much longer and the frame budget is the same 16.7 ms. This chapter times one re-render on both, with the same React code.
+
+## The experiment
+
+A parent holds a counter and renders 140 rows below it. 140 is about what a `FlatList` kept mounted in the FlatList chapter. Each row is a box with a title and a line of text, and receives only its title and text as props, so nothing about a row changes when the counter does. After the screen settles, the counter goes up 20 times, every 300 ms.
+
+React's `<Profiler>` reports how long each update's render took (its `actualDuration`). Separately, the test records the time from calling `setState` to the next animation frame after the update, which includes everything React and the platform did in between. The rows come in three versions:
+
+- **plain**: an ordinary function component.
+- **memo**: the same component wrapped in `React.memo`.
+- **inline**: the memo version, but the parent passes `style={{ backgroundColor: '#fff' }}`, a new object on every render.
+
+The web version (`web/ReRender.jsx`) uses `div` and `span` with React DOM 19.3.1, bundled with esbuild and run in the test machine's Chrome. The phone version (`native/ReRender.tsx.template`) uses `View` and `Text` and ran in Expo Go (Expo SDK 58, React Native 0.88.2, React 19.3.0) on an Android 15 emulator. Both are development builds of React.
+
+## What it cost
+
+<Verdict side="web" command="node ../lists/re-renders-cost-more/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6, react-dom 19.3.1 (development)
+plain: 20 updates, rows rendered per update 140, React render 8.5 ms avg, update to next frame 21.3 ms avg
+memo: 20 updates, rows rendered per update 0, React render 0.2 ms avg, update to next frame 5.7 ms avg
+inline: 20 updates, rows rendered per update 140, React render 10.0 ms avg, update to next frame 25.0 ms avg
+```
+</Verdict>
+
+<Verdict side="native" command="sh measure.sh" outcome="output">
+```text
+plain: 20 updates, rows rendered per update 140, React render 93.0 ms avg, update to next frame 148.7 ms avg
+memo: 20 updates, rows rendered per update 0, React render 6.1 ms avg, update to next frame 43.3 ms avg
+inline: 20 updates, rows rendered per update 140, React render 101.4 ms avg, update to next frame 171.5 ms avg
+```
+</Verdict>
+
+| Rows | React render, Chrome | React render, phone | Update to next frame, phone |
+|---|---|---|---|
+| plain | 8.5 ms | 93.0 ms | 148.7 ms, about 9 frames |
+| memo | 0.2 ms | 6.1 ms | 43.3 ms |
+| inline style on a memo row | 10.0 ms | 101.4 ms | 171.5 ms, about 10 frames |
+
+A second run on the phone gave 90.6, 6.7 and 90.4 ms of render time, so the numbers are steady.
+
+The same React code took about eleven times as long to render on the phone. In Chrome, re-rendering 140 plain rows took 8.5 ms, half a frame. On the phone it took 93 ms of React work alone, and almost 150 ms before the next frame: about nine frames in which the JavaScript thread could not run anything else. Every one of those 140 rows was rendered for nothing, since none of their props had changed.
+
+These are development builds on an emulator, which exaggerates the gap, and a release build on a real phone will be faster. How much of the gap remains on your users' phones is something to measure on those phones, with the tools in the profiling chapter. What does not change is the budget: the chapter on threads showed what a busy JavaScript thread means, with handlers waiting and JavaScript-driven animation stopped.
+
+<Says who="tab">Eight and a half milliseconds is nothing. I never memoize rows on the web.</Says>
+<Says who="phone">On my side the same work is about ninety. I have sixteen and a bit per frame, and the JavaScript thread does other things too.</Says>
+
+## memo works, and is easy to break
+
+With `React.memo`, the rows' props were compared, found unchanged, and none of the 140 rendered. React's time fell to 6.1 ms on the phone. (The update to the next frame still took 43 ms. The counter at the top still changed, and this emulator draws slowly, as the threads chapter measured.)
+
+The inline version shows how fragile that is. Its rows are memoized, but the parent writes `style={{ backgroundColor: '#fff' }}`, which is a new object on every render. `memo` compares props with `Object.is`, a new object is never equal to the old one, and all 140 rows rendered again: no better than no memo at all (101.4 ms against 93.0 in the first run, 90.4 against 90.6 in the second), with the comparison done for nothing.
+
+The same goes for any prop that is created during render:
+
+```tsx
+// a new object or function on every render: memo cannot skip the row
+<Row style={{ padding: 8 }} onPress={() => open(item.id)} item={{ ...item }} />
+
+// stable props: create them once, outside render or with useMemo and useCallback
+const rowStyle = { padding: 8 };
+const onOpen = useCallback((id: string) => open(id), []);
+<Row style={rowStyle} onPress={onOpen} id={item.id} title={item.title} />
+```
+
+Only the inline object was measured here. A new function on each render is a new value in exactly the same way, so it defeats `memo` the same way.
+
+<Aside title="Pass primitives where you can">
+<p>Strings, numbers and booleans compare equal by value, so a row that takes <code>id</code> and <code>title</code> is easy to keep stable. A row that takes a whole <code>item</code> object only stays stable if the same object is passed each time, which breaks as soon as your data layer copies items.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A search screen re-renders on every keystroke, and its FlatList rows are plain components. Typing feels sticky on phones but fine in the web version. What would you try first?"
+  options={[
+    { text: 'Debounce the input so React renders less often.', why: 'That helps, but every render that does happen still renders every mounted row for nothing.' },
+    { text: 'Wrap the row in React.memo and make sure its props are stable.', correct: true, why: 'In the runs, memo took the update from 93 ms to 6.1 ms on the phone. It only works if the row gets no new objects or functions each render.' },
+    { text: 'Nothing: the web version is fine, so the code is fine.', why: 'The same React code took about eleven times as long on the phone. Fine in Chrome is half a frame; on the phone it was nine frames.' },
+  ]}
+/>
+
+<Quiz
+  question="A row is wrapped in <code>React.memo</code>, and the parent renders <code>&lt;Row item={item} style={{ margin: 4 }} /&gt;</code>. How many rows skip rendering when the parent re-renders?"
+  options={[
+    { text: 'All of them, because the row is memoized.', why: 'memo compares each prop. <code>{{ margin: 4 }}</code> is a new object every render, so the comparison always fails.' },
+    { text: 'None of them.', correct: true, why: 'In the inline run, every one of the 140 memo rows rendered on every update, no faster than without memo. Create the style once outside render.' },
+    { text: 'Only the ones off screen.', why: 'memo knows nothing about the screen. It only compares props.' },
+  ]}
+/>
+
+## What to take with you
+
+- The same React work took about eleven times as long on the phone as in Chrome: 93 ms against 8.5 ms for 140 rows.
+- A re-render that is almost free on the web cost about nine frames on the phone here, all of them on the JavaScript thread.
+- `React.memo` on rows stopped the wasted renders: 6.1 ms instead of 93.
+- One new object per render undoes `memo` entirely. Keep row props stable: primitives, values created outside render, `useMemo` and `useCallback`.

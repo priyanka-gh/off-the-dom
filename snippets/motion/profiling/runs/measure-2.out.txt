@@ -1,0 +1,14 @@
+== slow
+slow: supported entry types mark, measure, event, longtask, resource
+   gfxinfo: Total frames rendered: 218
+   gfxinfo: Janky frames: 209 (95.87%)
+   gfxinfo: 50th percentile: 150ms
+   gfxinfo: 90th percentile: 200ms
+   gfxinfo: 99th percentile: 300ms
+== fixed
+fixed: supported entry types mark, measure, event, longtask, resource
+   gfxinfo: Total frames rendered: 242
+   gfxinfo: Janky frames: 237 (97.93%)
+   gfxinfo: 50th percentile: 150ms
+   gfxinfo: 90th percentile: 150ms
+   gfxinfo: 99th percentile: 200ms

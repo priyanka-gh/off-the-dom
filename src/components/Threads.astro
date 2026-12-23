@@ -1,0 +1,292 @@
+---
+// Step through a few moments and watch the JavaScript thread and the UI thread
+// fill up, frame by frame. Every step is sketched at build time; the script only
+// chooses which one to show. See AUTHORING.md for the data format.
+import { rect, curve, polyline } from '../lib/sketch';
+import Ink from './Ink.astro';
+
+interface Block {
+  // Start and end, in frames (1 frame = one refresh of the screen).
+  from: number;
+  to: number;
+  label: string;
+  // "sun" marks the block to look at, "warn" one that is causing trouble.
+  look?: 'sun' | 'warn';
+}
+interface Hand {
+  // A message from one thread to the other at a moment in time (in frames).
+  from: 'js' | 'ui';
+  at: number;
+  arrive?: number;
+  label?: string;
+}
+interface Step {
+  say: string;
+  line?: number;
+  js: Block[];
+  ui: Block[];
+  // Frame slots (0-based) where the screen had nothing new to show.
+  dropped?: number[];
+  hands?: Hand[];
+  scribble?: string;
+}
+interface Props {
+  frames: number;
+  steps: Step[];
+  code?: string[];
+  // Shown at the left of each lane.
+  labels?: { js?: string; ui?: string };
+}
+const { frames, steps, code, labels = {} } = Astro.props;
+
+const LEFT = 118;
+const FW = 96;
+const LANE_H = 58;
+const JS_Y = 56;
+const UI_Y = 178;
+const W = LEFT + frames * FW + 16;
+const H = UI_Y + LANE_H + 40;
+const fx = (f: number) => LEFT + f * FW;
+const laneY = { js: JS_Y, ui: UI_Y };
+const tone = (lane: 'js' | 'ui', b: Block) =>
+  b.look === 'sun' ? 'var(--sun)' : b.look === 'warn' ? 'var(--warn)' : lane === 'js' ? 'var(--js-lane)' : 'var(--ui-lane)';
+
+const grid = Array.from({ length: frames + 1 }, (_, i) => i);
+const crosses = steps.map((step, si) =>
+  (step.dropped ?? []).map((slot) => {
+    const cx = fx(slot + 0.5);
+    const cy = UI_Y + LANE_H / 2;
+    return {
+      slot,
+      x: cx,
+      paths: [
+        ...polyline([[cx - 12, cy - 12], [cx + 12, cy + 12]], { seed: 900 + si * 13 + slot, weight: 2.6 }),
+        ...polyline([[cx + 12, cy - 12], [cx - 12, cy + 12]], { seed: 950 + si * 13 + slot, weight: 2.6 }),
+      ],
+    };
+  })
+);
+const arrows = steps.map((step, si) =>
+  (step.hands ?? []).map((h, hi) => {
+    const x1 = fx(h.at);
+    const x2 = fx(h.arrive ?? h.at);
+    const down = h.from === 'js';
+    const y1 = down ? JS_Y + LANE_H + 4 : UI_Y - 4;
+    const y2 = down ? UI_Y - 8 : JS_Y + LANE_H + 8;
+    const tip = down ? -1 : 1;
+    return {
+      label: h.label,
+      lx: (x1 + x2) / 2 + 8,
+      ly: (y1 + y2) / 2 + 5,
+      paths: [
+        ...curve([[x1, y1], [x1 + (x2 - x1) * 0.4 + 4, (y1 + y2) / 2], [x2, y2]], { seed: 700 + si * 7 + hi, weight: 2.2, wobble: 1 }),
+        ...polyline([[x2 - 8, y2 + tip * 12], [x2, y2], [x2 + 8, y2 + tip * 12]], { seed: 760 + si * 7 + hi, weight: 2.2 }),
+      ],
+    };
+  })
+);
+---
+
+<figure class:list={['threads wide', { solo: steps.length === 1 }]} data-threads>
+  {
+    code && (
+      <ol class="code">
+        {code.map((text, i) => (
+          <li data-line={i + 1}>
+            <code>{text || ' '}</code>
+          </li>
+        ))}
+      </ol>
+    )
+  }
+  <div class="say" aria-live="polite">
+    {steps.map((step, i) => <p data-say={i} hidden={i !== 0} set:html={step.say} />)}
+  </div>
+
+  <div class="draw">
+    {
+      steps.map((step, i) => (
+        <svg viewBox={`0 0 ${W} ${H}`} data-frame={i} data-line={step.line ?? ''} hidden={i !== 0} role="img" aria-label={`Threads at step ${i + 1}`} style={`--natural:${W}px`}>
+          {grid.map((g) => (
+            <line class="tick" x1={fx(g)} x2={fx(g)} y1={JS_Y - 14} y2={UI_Y + LANE_H + 10} />
+          ))}
+          {grid.slice(0, -1).map((g) => (
+            <text class="hand slot" x={fx(g + 0.5)} y={JS_Y - 22} text-anchor="middle">{`frame ${g + 1}`}</text>
+          ))}
+          <text class="hand lane" x={LEFT - 14} y={JS_Y + 35} text-anchor="end">{labels.js ?? 'JS thread'}</text>
+          <text class="hand lane" x={LEFT - 14} y={UI_Y + 35} text-anchor="end">{labels.ui ?? 'UI thread'}</text>
+          {(['js', 'ui'] as const).map((lane) =>
+            step[lane].map((b, bi) => (
+              <g>
+                <Ink paths={rect(fx(b.from) + 2, laneY[lane], (b.to - b.from) * FW - 4, LANE_H, { seed: 300 + i * 29 + bi * 7 + (lane === 'ui' ? 3 : 0), fill: 'hachure' })} tone={tone(lane, b)} />
+                <text class="block" x={fx((b.from + b.to) / 2)} y={laneY[lane] + 35} text-anchor="middle">{b.label}</text>
+              </g>
+            ))
+          )}
+          {crosses[i].map((c) => (
+            <g>
+              <Ink paths={c.paths} ink="var(--warn)" />
+              <text class="hand dropped" x={c.x} y={UI_Y + LANE_H + 28} text-anchor="middle">dropped</text>
+            </g>
+          ))}
+          {arrows[i].map((a) => (
+            <g>
+              <Ink paths={a.paths} />
+              {a.label && <text class="hand note" x={a.lx} y={a.ly}>{a.label}</text>}
+            </g>
+          ))}
+          {step.scribble && <text class="hand note" x={LEFT} y={H - 4}>{step.scribble}</text>}
+        </svg>
+      ))
+    }
+    {
+      steps.length > 1 && (
+        <div class="controls">
+          <button type="button" class="btn" data-back>Back</button>
+          <button type="button" class="btn sun" data-next>Next step</button>
+          <span data-where>step 1 of {steps.length}</span>
+        </div>
+      )
+    }
+  </div>
+</figure>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('[data-threads]')) {
+    const frames = [...figure.querySelectorAll<SVGElement>('[data-frame]')];
+    const says = [...figure.querySelectorAll<HTMLElement>('[data-say]')];
+    const lines = [...figure.querySelectorAll<HTMLElement>('.code [data-line]')];
+    const where = figure.querySelector('[data-where]');
+    const back = figure.querySelector<HTMLButtonElement>('[data-back]');
+    const next = figure.querySelector<HTMLButtonElement>('[data-next]');
+    let at = 0;
+
+    function show(i: number) {
+      at = Math.max(0, Math.min(frames.length - 1, i));
+      frames.forEach((f, n) => f.toggleAttribute('hidden', n !== at));
+      says.forEach((s, n) => (s.hidden = n !== at));
+      const line = frames[at].dataset.line;
+      lines.forEach((l) => l.classList.toggle('on', l.dataset.line === line));
+      if (where) where.textContent = `step ${at + 1} of ${frames.length}`;
+      if (back) back.disabled = at === 0;
+      if (next) next.textContent = at === frames.length - 1 ? 'Start over' : 'Next step';
+    }
+
+    back?.addEventListener('click', () => show(at - 1));
+    next?.addEventListener('click', () => show(at === frames.length - 1 ? 0 : at + 1));
+    figure.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') show(at + 1);
+      if (event.key === 'ArrowLeft') show(at - 1);
+    });
+    show(0);
+  }
+</script>
+
+<style>
+  .threads {
+    margin-inline: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+    gap: 1.2rem 2rem;
+    align-items: center;
+  }
+  .threads:not(:has(.code)) .say {
+    grid-column: 1 / -1;
+    max-width: var(--measure);
+  }
+  .code {
+    list-style: none;
+    margin: 0;
+    padding: 0.8rem 0 !important;
+    background: var(--wash);
+    border-radius: 14px;
+    font-size: 0.95rem;
+    line-height: 1.85;
+    overflow-x: auto;
+  }
+  .code li {
+    margin: 0 !important;
+    padding: 0 1rem;
+  }
+  .code code {
+    background: none;
+    padding: 0;
+    font-size: 1em;
+    white-space: pre;
+  }
+  .code li.on {
+    background: var(--marker);
+  }
+  .say {
+    min-height: 5.5rem;
+    font-size: 1.08rem;
+    line-height: 1.5;
+  }
+  .say p {
+    margin: 0;
+  }
+  .draw {
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow-x: auto;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    max-width: var(--natural);
+    min-width: 34rem;
+    height: auto;
+    overflow: visible;
+  }
+  svg[hidden] {
+    display: none;
+  }
+  text {
+    fill: var(--ink);
+  }
+  .tick {
+    stroke: var(--line);
+    stroke-width: 2;
+    stroke-dasharray: 5 6;
+  }
+  .slot {
+    font-size: 14px;
+    fill: var(--soft);
+  }
+  .lane {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .block {
+    font-family: var(--mono);
+    font-variation-settings: 'MONO' 1, 'CASL' 1;
+    font-size: 13px;
+  }
+  .dropped {
+    font-size: 15px;
+    fill: var(--warn);
+  }
+  .note {
+    font-size: 15px;
+    fill: var(--soft);
+  }
+  .controls {
+    position: sticky;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 1.2rem;
+    font-family: var(--head);
+  }
+  .controls span {
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 52rem) {
+    .threads {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

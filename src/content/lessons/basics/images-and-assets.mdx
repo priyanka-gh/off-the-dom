@@ -1,0 +1,243 @@
+---
+title: Images and assets
+summary: Why a remote image with no size shows nothing, how Metro picks between logo@2x.png and logo@3x.png, why a file name built from state breaks the build, and what happens to an SVG.
+minutes: 14
+---
+
+import Compare from '../../../components/Compare.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web an image is a URL. The browser fetches it, reads its size from the file, makes room for it, and draws it. In React Native, an image is either a file that is bundled into your app or a URL fetched at runtime, and those two behave differently from the first line. This chapter puts both on a phone next to the habits that break them.
+
+## Two kinds of source
+
+<Compare webSays="a URL" nativeSays="a bundled file, or a URL">
+<Fragment slot="web">
+```tsx
+export function Logo() {
+  return <img src="/logo.png" alt="Company logo" />;
+}
+
+export function Avatar({ url }: { url: string }) {
+  return <img src={url} alt="" />;
+}
+```
+</Fragment>
+<Fragment slot="native">
+```tsx
+import { Image } from 'react-native';
+
+export function Logo() {
+  return <Image source={require('./logo.png')} alt="Company logo" />;
+}
+
+export function Avatar({ url }: { url: string }) {
+  return <Image source={{ uri: url }} style={{ width: 48, height: 48 }} />;
+}
+```
+</Fragment>
+</Compare>
+
+A local image is a `require` of the file. A remote one is an object with a `uri`. The remote one has a size in its style, for a reason the next section measures.
+
+`require('./logo.png')` does not return the image, or a URL. On the emulator it returned a number, and React Native's `Image.resolveAssetSource` turned that number into a description of the file (the address of the development server is shortened here):
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+ LOG  require(logo.png) returned: number 1
+ LOG  resolveAssetSource(logo): {"__packager_asset":true,"width":100,"height":100,"uri":"http://<dev machine>:8081/assets/?unstable_path=.%2Fsample-assets%2Flogo%403x.png&platform=android&hash=d24f…","scale":3}
+```
+</Verdict>
+
+The number is the file's ID in the bundle. Metro, the bundler, saw the `require` when it built the app and recorded the file, with its size. In development the file is served by Metro; in a release build it ships inside the app. Either way, its size is known before anything is drawn. Notice also that the file picked was `logo@3x.png`. Both points come back below.
+
+## A remote image has no size
+
+All the runs in this chapter were made in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator. The remote photo is a 300 by 200 PNG served from the test machine (`snippets/basics/images-and-assets/server/serve.py`). Each `Image` logged its layout size and, when the file arrived, the file's size:
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+ LOG  A local, no style        layout 100.19 x 99.81
+ LOG  B remote, no style       layout 0 x 0
+ LOG  C remote, sized          layout 150.1 x 99.81
+ LOG  B remote, no style       loaded, file is 300 x 200
+ LOG  C remote, sized          loaded, file is 300 x 200
+ LOG  A local, no style        loaded, file is 300 x 300
+```
+</Verdict>
+
+The local image with no style was laid out at 100 by 100, the size Metro recorded. The remote image with no style was laid out at 0 by 0. Its file then loaded, 300 by 200, and nothing changed: `onLayout` is documented as "invoked on mount and on layout changes", and it did not fire for B again. The image had loaded, but into a box with no area. Chrome, given the same file in an `<img>` with no size, made room for it:
+
+<Verdict side="web" command="node ../basics/images-and-assets/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+photo    300 x 200  loaded=true
+svg      100 x 100  loaded=true
+missing  65.796875 x 18  loaded=false
+```
+</Verdict>
+
+<Device
+  android="/shots/basics/images-and-assets/images-android.png"
+  ios="pending"
+  caption="A: the local logo, orange because the @3x file was picked. B: the remote photo with no size, nothing at all. C: the same photo at 150 by 100. D: an SVG, a grey box. E: a missing file, a grey box. F: one photo with objectFit cover, contain and fill."
+/>
+
+So give every remote image a size: a `width` and `height`, or a `width` with an `aspectRatio`, or a flex layout that sizes the box. If you only learn the size at runtime, `Image.getSize(url)` fetches it.
+
+<Says who="tab">The browser waits for the file and makes room. Why don't you?</Says>
+<Says who="phone">Because the layout is done before the photo arrives, and I do not grow a box after it is drawn just because a download finished. A file from the bundle is different: Metro told me its size when the app was built.</Says>
+
+## @2x and @3x are picked for you
+
+Phones differ in how many pixels they put in one unit of layout, as the chapter on styles measured. The emulator's ratio is 2.625. Metro follows the iOS naming convention: next to `logo.png` you can put `logo@2x.png` and `logo@3x.png`, and `require('./logo.png')` refers to all three. For this run the three files were solid colours, 100 by 100 in blue, 200 by 200 in violet, and 300 by 300 in orange (`make-images.mjs` writes them). The screenshot's logo is orange, and the log above says the same: `scale: 3`, a 300 by 300 file, laid out at 100 by 100.
+
+The choice is made by `pickScale`, in React Native 0.89.1 (`Libraries/Image/AssetUtils.js`; the same in 0.88.2):
+
+```js
+export function pickScale(scales: Array<number>, deviceScale?: number): number {
+  const requiredDeviceScale = deviceScale ?? PixelRatio.get();
+
+  // Packager guarantees that `scales` array is sorted
+  for (let i = 0; i < scales.length; i++) {
+    if (scales[i] >= requiredDeviceScale) {
+      return scales[i];
+    }
+  }
+
+  // If nothing matches, device scale is larger than any available
+  // scales, so we return the biggest one. Unless the array is empty,
+  // in which case we default to 1
+  return scales[scales.length - 1] || 1;
+}
+```
+
+It takes the first scale at least as large as the screen's, so 2.625 rounds up to 3 and the image is never stretched up. The layout size stays the 1x size: the file has more pixels, not more room. It is the native version of `srcset`, decided by file names instead of markup.
+
+## require needs a path Metro can read
+
+On the web, building an image path at runtime is ordinary: `` `/icons/${name}.png` ``. In React Native the file has to be found when the app is built, so Metro has to know the path from the code alone. Here is the habit with the name kept in state. The type checker accepts it, because `require` takes any string:
+
+```tsx
+const [theme] = useState('logo');
+return <Image source={require('./sample-assets/' + theme + '.png')} />;
+```
+
+<Verdict side="native" command="npx expo start --android" outcome="error">
+```text
+Android Bundling failed 1200ms index.ts (712 modules)
+ ERROR  Error: App.tsx:Invalid call at line 7: require('./sample-assets/' + theme + '.png')
+```
+</Verdict>
+
+The whole app failed to build, and the phone showed a red screen headed:
+
+<figure class="closeup">
+  <img src="/shots/basics/images-and-assets/dynamic-require-header.png" alt="Red banner on the emulator: The development server returned response error code: 500" width="540" height="80" />
+</figure>
+
+The same line with `const theme = 'logo'` instead of state built and showed the logo (`native/ConstRequire.tsx`). The reason is in Metro's `collectDependencies.js`, which reads every `require` while bundling. This is the start of the function that reads the path:
+
+```js
+function getModuleNameFromCallArgs(path) {
+  const args = path.get("arguments");
+  if (!Array.isArray(args) || args.length !== 1) {
+    throw new InvalidRequireCallError(path);
+  }
+  const result = args[0].evaluate();
+  if (result.confident && typeof result.value === "string") {
+    return result.value;
+  }
+```
+
+`evaluate()` is Babel's attempt to compute an expression from the code alone. A string built from constants can be computed; a value from state, props or a function call cannot, so Metro throws. Do not lean on the constant case either, since it breaks the moment the value becomes dynamic. Write every `require` out in full, and choose between them at runtime:
+
+```tsx
+const logos = {
+  light: require('./logo-light.png'),
+  dark: require('./logo-dark.png'),
+};
+
+<Image source={logos[theme]} />
+```
+
+## An SVG is not an image here
+
+Metro's default list of asset file types includes `svg`, so `require('./logo.svg')` builds without complaint, and `resolveAssetSource` describes it like any other file. On the phone, the `Image` stayed an empty grey box, and its `onError` reported:
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+ LOG  D svg                    error: unknown image format
+```
+</Verdict>
+
+Chrome drew the same SVG at 100 by 100. React Native's `Image` decodes bitmap formats such as PNG and JPEG; for SVG you either export PNGs at 1x, 2x and 3x, or draw the SVG with a library made for it, such as `react-native-svg`.
+
+## A missing image fails quietly
+
+Case E points at a file the server does not have. Chrome shows its broken-image icon and the `alt` text, so a missing image is visible on the page. On the phone, the 100 by 40 box stayed empty, and the only sign was `onError`:
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+ LOG  E missing                error: Unexpected HTTP code Response{protocol=http/1.0, code=404, message=File not found, url=http://localhost:8090/missing.png
+```
+</Verdict>
+
+React Native's `alt` is not a fallback either. Its documentation in 0.89.1 says it is the "alternative text description of the image, read by the screen reader". It is never drawn. If a failed image should show something, keep state in `onError` and render a placeholder yourself.
+
+## object-fit is objectFit
+
+Case F is the 300 by 200 photo in three 110 by 110 boxes, with a beige background so empty space is visible:
+
+<figure class="closeup">
+  <img src="/shots/basics/images-and-assets/fit-closeup-android.png" alt="Three square boxes holding the same wide photo. Cover fills the square and cuts off the left and right edges. Contain shows the whole photo with beige bands above and below. Fill stretches the photo to the square, squashing it." width="540" height="165" />
+  <figcaption>The bottom of the Android screenshot, enlarged: cover, contain, fill.</figcaption>
+</figure>
+
+`objectFit` takes the CSS values `'cover'`, `'contain'`, `'fill'`, `'scale-down'` and `'none'`, and the three run here did what they do in CSS: `cover` cut off the photo's left and right borders, `contain` left bands above and below, `fill` squashed the photo to a square. Older code uses the `resizeMode` prop for the same job, with `'stretch'` where CSS says `'fill'`.
+
+One more observation from the same run. Five `Image`s showed the photo (B, C and the three in F). The server's log, which records every request, has one:
+
+<Verdict side="tool" command="python3 server/serve.py" outcome="output">
+```text
+request: "GET /photo.png HTTP/1.1" 200 -
+request: code 404, message File not found
+request: "GET /missing.png HTTP/1.1" 404 -
+```
+</Verdict>
+
+The Android image loader reused the download. That is one screen in one run; when images in long lists come up later in the course, caching gets its own measurements.
+
+## Check yourself
+
+<Quiz
+  question="A profile screen shows <code>&lt;Image source={{ uri: user.avatarUrl }} /&gt;</code>. The URL is correct and the request succeeds. What does the user see?"
+  options={[
+    { text: 'The avatar at the size of the file, as in a browser.', why: 'That is what Chrome did. On the phone, a remote image with no size was laid out at 0 by 0, and stayed there after the file loaded.' },
+    { text: 'Nothing: the image has no width or height.', correct: true, why: 'React Native does not know a remote file\'s size when it lays out, and does not resize the box when the file arrives. Give it a width and height, or a width and an aspectRatio.' },
+    { text: 'A red error screen.', why: 'Nothing fails. The image loads into a box with no area.' },
+  ]}
+/>
+
+<Quiz
+  question="Icons are named after categories: <code>require(`./icons/${category}.png`)</code>, where <code>category</code> comes from the API. What happens?"
+  options={[
+    { text: 'It works, as long as every category has an icon file.', why: 'Metro has to find each file while building, from the code alone. It cannot know what the API will return.' },
+    { text: 'Metro refuses to build the app: &quot;Invalid call&quot;.', correct: true, why: 'Metro could not compute the path when bundling, so the whole app failed to build. Write each <code>require</code> out in full in a map, and look up the icon there.' },
+    { text: 'The type checker rejects it.', why: '<code>require</code> takes any string as far as the types go. The error comes from Metro.' },
+  ]}
+/>
+
+## What to take with you
+
+- A local image is `require('./file.png')`, which Metro bundles and sizes when it builds. A remote image is `{ uri }`, sized by you.
+- A remote image with no size is laid out at 0 by 0 and stays that way after it loads.
+- Add `@2x` and `@3x` files and React Native picks the first one at least as dense as the screen. The layout size stays the 1x size.
+- Every `require` needs a path Metro can compute while building. Write them all out and pick between them at runtime.
+- `Image` does not draw SVG. Export PNGs or use an SVG library.
+- A missing image is an empty box. `alt` is for screen readers. Handle `onError` yourself.
+- `objectFit` works as in CSS; `resizeMode` is the older name for it.

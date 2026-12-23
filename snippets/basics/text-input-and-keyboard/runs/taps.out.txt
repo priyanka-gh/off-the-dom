@@ -1,0 +1,45 @@
+## 1. tap input A
+A onFocus
+   keyboard shown
+   [mInputShown=true]
+
+## 2. type 'hi there'
+A onChangeText "h"
+A onChangeText "hi"
+A onChangeText "hi "
+A onChangeText "hi t"
+A onChangeText "hi th"
+A onChangeText "hi the"
+A onChangeText "hi ther"
+A onChangeText "hi there"
+   [mInputShown=true]
+
+## 3. press Enter
+A onSubmitEditing "hi there"
+A onBlur
+A onFocus
+   keyboard hidden
+   [mInputShown=false]
+
+## 4. tap input B (ScrollView, default)
+A onBlur
+   keyboard shown
+   [mInputShown=true]
+
+## 5. tap Save B, once
+B onBlur
+   keyboard hidden
+   [mInputShown=false]
+
+## 6. tap Save B again
+B Save onPress
+   [mInputShown=false]
+
+## 7. tap input C (ScrollView, keyboardShouldPersistTaps=handled)
+   keyboard shown
+   [mInputShown=true]
+
+## 8. tap Save C, once
+C Save onPress
+   [mInputShown=true]
+

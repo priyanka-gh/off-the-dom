@@ -1,0 +1,20 @@
+Android Bundled 3019ms index.ts (714 modules)
+ LOG  A local, no style        layout 100.19 x 99.81
+ LOG  B remote, no style       layout 0 x 0
+ LOG  C remote, sized          layout 150.1 x 99.81
+ LOG  D svg                    layout 100.19 x 99.81
+ LOG  E missing                layout 100.19 x 40
+ LOG  F cover                  layout 110.1 x 110.1
+ LOG  F contain                layout 110.1 x 110.1
+ LOG  F fill                   layout 109.71 x 110.1
+ LOG  require(logo.png) returned: number 1
+ LOG  resolveAssetSource(logo): {"__packager_asset":true,"width":100,"height":100,"uri":"http://<dev machine>:8081/assets/?unstable_path=.%2Fsample-assets%2Flogo%403x.png&platform=android&hash=d24f20875a015e3ad53655a38e153f58","scale":3}
+ LOG  resolveAssetSource(svg):  {"__packager_asset":true,"width":100,"height":100,"uri":"http://<dev machine>:8081/assets/?unstable_path=.%2Fsample-assets%2Flogo.svg&platform=android&hash=a35c9cb23b1fc009c6bffabba685691a","scale":1}
+ LOG  B remote, no style       loaded, file is 300 x 200
+ LOG  C remote, sized          loaded, file is 300 x 200
+ LOG  F cover                  loaded, file is 300 x 200
+ LOG  F contain                loaded, file is 300 x 200
+ LOG  F fill                   loaded, file is 300 x 200
+ LOG  D svg                    error: unknown image format
+ LOG  A local, no style        loaded, file is 300 x 300
+ LOG  E missing                error: Unexpected HTTP code Response{protocol=http/1.0, code=404, message=File not found, url=http://localhost:8090/missing.png

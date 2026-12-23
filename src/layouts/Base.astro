@@ -1,0 +1,83 @@
+---
+// The document itself: head, theme handling, and nothing visible. Pages bring
+// their own chrome (the home page a simple strip, chapters the course shell).
+import '../styles/global.css';
+import { site } from '../data/curriculum';
+
+interface Props {
+  title?: string;
+  description?: string;
+  article?: boolean;
+}
+
+const { title, description = site.description, article = false } = Astro.props;
+const pageTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:title" content={title ?? `${site.name}: ${site.tagline}`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={site.name} />
+    <meta name="twitter:card" content="summary" />
+    <script is:inline>
+      // Light unless the reader has chosen dark. Applied before first paint.
+      try {
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip sr-only" href="#main">Skip to content</a>
+    <slot />
+    <script>
+      // React Native samples marked `run` get a link that opens them in Expo Snack.
+      for (const pre of document.querySelectorAll<HTMLElement>('pre[data-run]')) {
+        const link = document.createElement('a');
+        link.className = 'run-link hand';
+        link.href = `https://snack.expo.dev/?platform=ios&code=${pre.dataset.run}`;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'open it in Expo Snack';
+        pre.after(link);
+      }
+
+      const root = document.documentElement;
+      for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+        button.addEventListener('click', () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          if (next === 'dark') root.dataset.theme = 'dark';
+          else delete root.dataset.theme;
+          try {
+            localStorage.setItem('theme', next);
+          } catch {}
+        });
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip:focus {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    background: var(--ink);
+    color: var(--page);
+    padding: 0.4rem 0.8rem;
+    z-index: 100;
+  }
+</style>

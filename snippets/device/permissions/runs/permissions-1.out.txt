@@ -1,0 +1,56 @@
+   script: tap "check"
+   script: tap "request"
+   screen: "Allow Expo Go to access this device’s location?" "Precise" "Approximate" "While using the app" "Only this time" "Don’t allow" 
+   script: tap "Don’t allow"
+   script: tap "request"
+   screen: "Allow Expo Go to access this device’s location?" "Precise" "Approximate" "While using the app" "Only this time" "Don’t allow" 
+   script: tap "Don’t allow"
+   script: tap "request"
+   screen: "check" "request" "settings" 
+   script: tap "settings"
+   screen: "Expo Go" "Archive" "Uninstall" "Force stop" "Notifications" "Off" "Permissions" "No permissions granted" "Storage &amp; cache" "275 MB used in internal storage" "Mobile data usage" "40.27 MB used since Dec 20" "Screen time" "2h 23m today" "App battery usage" "No battery use since last full charge" 
+   script: back
+   script: pm grant while running, pid before 23800
+   pid after 23800
+   script: tap "check"
+   script: pm revoke while running, pid before 23800
+   pid after 24391
+   screen: "New Expo Go version coming soon!" "A new version of Expo Go will be released to the store soon, and it will only support SDK 59." "If you have automatic updates enabled for this app, we recommend disabling it to avoid disruption." "If you ever need to open a project from an earlier SDK version, ins
+== Only this time
+   script: tap "request"
+   script: tap "Only this time"
+   script: tap "check"
+== app log
+[perm]    378 ms  app started
+[perm]    390 ms  AppState active
+[perm]    475 ms  check: status undetermined, granted false, canAskAgain true, accuracy none; PermissionsAndroid fine false
+[perm]  13930 ms  check: status undetermined, granted false, canAskAgain true, accuracy none; PermissionsAndroid fine false
+[perm]  20665 ms  request: asking
+[perm]  20840 ms  AppState background
+[perm]  32842 ms  AppState active
+[perm]  32857 ms  request: status denied, granted false, canAskAgain true, accuracy none (answered after 12192 ms)
+[perm]  32871 ms  check: status denied, granted false, canAskAgain true, accuracy none; PermissionsAndroid fine false
+[perm]  39278 ms  request: asking
+[perm]  39344 ms  AppState background
+[perm]  50516 ms  request: status denied, granted false, canAskAgain false, accuracy none (answered after 11238 ms)
+[perm]  50527 ms  AppState active
+[perm]  50620 ms  check: status denied, granted false, canAskAgain false, accuracy none; PermissionsAndroid fine false
+[perm]  56863 ms  request: asking
+[perm]  56924 ms  AppState background
+[perm]  57675 ms  request: status denied, granted false, canAskAgain false, accuracy none (answered after 812 ms)
+[perm]  57687 ms  AppState active
+[perm]  57741 ms  check: status denied, granted false, canAskAgain false, accuracy none; PermissionsAndroid fine false
+[perm]  67660 ms  opening settings
+[perm]  67796 ms  AppState background
+[perm]  83097 ms  AppState active
+[perm]  83199 ms  check: status denied, granted false, canAskAgain false, accuracy none; PermissionsAndroid fine false
+[perm]  94774 ms  check: status denied, granted false, canAskAgain false, accuracy none; PermissionsAndroid fine true
+[perm]    354 ms  app started
+[perm]    455 ms  AppState active
+[perm]    479 ms  check: status denied, granted false, canAskAgain false, accuracy none; PermissionsAndroid fine false
+[perm]  13857 ms  request: asking
+[perm]  13934 ms  AppState background
+[perm]  21420 ms  request: status granted, granted true, canAskAgain true, accuracy fine (answered after 7563 ms)
+[perm]  21438 ms  AppState active
+[perm]  21465 ms  check: status granted, granted true, canAskAgain true, accuracy fine; PermissionsAndroid fine true
+[perm]  27845 ms  check: status granted, granted true, canAskAgain true, accuracy fine; PermissionsAndroid fine true

@@ -1,0 +1,4 @@
+Logs for your project will appear below.
+Android Bundling failed 1200ms index.ts (712 modules)
+ ERROR  Error: App.tsx:Invalid call at line 7: require('./sample-assets/' + theme + '.png')
+    at transformJS (~/Desktop/off-the-dom/snippets/_device/node_modules/@expo/metro-config/build/transform-worker/metro-transform-worker.js:469:23)

@@ -1,0 +1,33 @@
+[net]    419 ms  globals: fetch function, XMLHttpRequest function, AbortController function, AbortSignal.timeout function, WebSocket function, navigator.onLine undefined, window.addEventListener undefined
+[net]    467 ms  NetInfo event: isConnected true, isInternetReachable true, type wifi
+[net]    470 ms  NetInfo event: isConnected true, isInternetReachable true, type wifi
+[net]    478 ms  NetInfo event: isConnected true, isInternetReachable true, type wifi
+[net]    532 ms  relative URL /hello: threw TypeError: Network request failed (107 ms)
+[net]   1105 ms  no CORS headers: status 200, body {"hello":"world"} (571 ms)
+[net]   1127 ms  server error 500: resolved, ok false, status 500 (21 ms)
+[net]   1178 ms  cookie on next request: session=abc (17 ms)
+[net]   1213 ms  cookie with credentials omit: (none) (34 ms)
+[net]   3250 ms  slow with AbortSignal.timeout(2000): threw AbortError: Aborted (2036 ms)
+[net]   5278 ms  slow with AbortController, abort after 2 s: threw AbortError: Aborted (2027 ms)
+[net]  35312 ms  slow 30 s, no timeout: finally (30033 ms)
+[net]  35312 ms  online tests done
+[net]  38038 ms  NetInfo event: isConnected true, isInternetReachable false, type wifi
+[net]  38051 ms  NetInfo event: isConnected false, isInternetReachable false, type none
+[net]  49242 ms  offline test: NetInfo.fetch() isConnected false, isInternetReachable false, type none; navigator.onLine undefined
+[net]  49280 ms  offline fetch: threw TypeError: Network request failed (38 ms)
+[net]  49317 ms  offline fetch to a public host: threw TypeError: Network request failed (36 ms)
+[net]  49318 ms  offline tests done
+[net]  55022 ms  NetInfo event: isConnected true, isInternetReachable false, type cellular
+[net]  56008 ms  NetInfo event: isConnected true, isInternetReachable true, type cellular
+[net]  56008 ms  NetInfo event: isConnected true, isInternetReachable true, type cellular
+[net]  57750 ms  NetInfo event: isConnected true, isInternetReachable true, type wifi
+== server
+listening on 127.0.0.1:8090
+18932 ms  GET /hello  cookie: session=abc
+19460 ms  GET /500  cookie: session=abc
+19485 ms  GET /setcookie  cookie: session=abc
+19516 ms  GET /echo-cookie  cookie: session=abc
+19534 ms  GET /echo-cookie  cookie: -
+19571 ms  GET /slow?ms=10000  cookie: session=abc
+21614 ms  GET /slow?ms=10000  cookie: session=abc
+23640 ms  GET /slow?ms=30000  cookie: session=abc

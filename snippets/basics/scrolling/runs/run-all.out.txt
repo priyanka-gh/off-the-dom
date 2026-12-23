@@ -1,0 +1,34 @@
+## PlainView.tsx: swipe up 1200 px
+outer View height 914.3
+rows View height 2257.1
+outer View height 914.3
+rows View height 2257.1
+screens identical before and after the swipe: yes
+
+## Unbounded.tsx: swipe up 1200 px
+content height 2257.1
+onScroll y=104.4
+onScroll y=134.1
+onScroll y=163.8
+onScroll y=206.1
+onScroll y=21.0
+onScroll y=285.0
+onScroll y=350.1
+onScroll y=49.5
+onScroll y=80.4
+outer View height 914.3
+ScrollView height 854.1
+screens identical before and after the swipe: no
+
+## Scrolling.tsx: one fling up, then pull down from the top
+ScrollView height 854.1
+ScrollView height 854.1
+rows mounted: 1000 of 1000
+scroll ended at y=383.6 after 6 onScroll events
+scroll ended at y=0.0 after 5 onScroll events
+scroll ended at y=0.0 after 0 onScroll events
+onRefresh
+scroll ended at y=0.0 after 0 onScroll events
+onRefresh
+scroll ended at y=0.0 after 0 onScroll events
+onRefresh

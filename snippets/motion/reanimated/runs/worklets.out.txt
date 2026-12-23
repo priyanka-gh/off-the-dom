@@ -1,0 +1,7 @@
+ LOG  1. component code runs on runtime kind 1 (ReactNative); UI is 2
+ LOG  1. worklet runs on runtime kind 2
+ LOG  2. worklet sees label=before, sets box.n = 99, sees box.n = 99
+ LOG  3. worklet calling plain() threw: [Worklets] Tried to synchronously call a Remote Function. Called "plain" on the UI Runtime.
+ LOG  5. React state is now: set from the UI thread with scheduleOnRN
+ LOG  2. JS afterwards: label=after, box.n=1
+ LOG  4. JS reads shared.value = 42

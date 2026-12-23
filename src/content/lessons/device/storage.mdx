@@ -1,0 +1,115 @@
+---
+title: Storage without localStorage
+summary: "There is no localStorage on a phone. AsyncStorage takes its place, asynchronous, string-only and unencrypted, and SecureStore holds secrets. Both survived a restart. A number passed to setItem threw a raw Java error where the browser quietly stored \"42\", and 100 awaited writes took 690 ms where Chrome took 0.9."
+minutes: 10
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web, saving a setting is one line: `localStorage.setItem('theme', 'dark')`. It is synchronous, it is always there, and it survives a reload. A React Native app runs JavaScript, but not in a browser, so the browser's storage is not there either. This chapter checks what is, what it keeps across a restart, and where it behaves differently.
+
+## Nothing from the browser
+
+The test app (`snippets/device/storage/native/Storage.tsx.template`) starts by looking for the web's storage objects:
+
+<Verdict side="native" command="sh storage.sh" outcome="output">
+```text
+ LOG  web storage: localStorage undefined, sessionStorage undefined, indexedDB undefined, document undefined
+```
+</Verdict>
+
+None of them exist. A library that reaches for `localStorage`, as many web libraries quietly do, fails here; it needs a storage adapter, or it needs replacing.
+
+The usual replacement is `@react-native-async-storage/async-storage` (2.2.0 here, installed with `npx expo install`). Its README describes it in four words: "An asynchronous, unencrypted, persistent, key-value storage system". For secrets there is `expo-secure-store` (58.0.4), whose README says it "Provides a way to encrypt and securely store key–value pairs locally on the device".
+
+## It persists
+
+`storage.sh` launches the app twice with the same keys. Before each launch, `run.sh` force-stops Expo Go, so the second launch is a new process:
+
+<Verdict side="native" command="sh storage.sh" outcome="output">
+```text
+== launch 1 (run id r1797863513)
+ LOG  launch: AsyncStorage visits-r1797863513 was null; SecureStore token was null
+== launch 2 (run id r1797863513)
+ LOG  launch: AsyncStorage visits-r1797863513 was "1"; SecureStore token was "secret-abc123"
+```
+</Verdict>
+
+The visit count written by the first process was there for the second, and so was the token in SecureStore.
+
+## Where it differs from localStorage
+
+The first launch also tried the things a web developer would do without thinking. Chrome did the same with `localStorage`:
+
+<Verdict side="native" command="sh storage.sh   (launch 1)" outcome="output">
+```text
+ LOG  object round trip: {"name":"Ada","tags":["admin"],"joined":"1970-01-01T00:00:00.000Z"}
+ WARN  [AsyncStorage] The value for key "n-r1797863513" is not a string. This can lead to unexpected behavior/errors. Consider stringifying it.
+ LOG  setItem with a number threw: java.lang.Double cannot be cast to java.lang.String
+ LOG  100 sequential AsyncStorage.setItem: 693.5 ms
+ LOG  multiGet of the same 100 keys: 6.5 ms
+```
+</Verdict>
+
+<Verdict side="web" command="node ../device/storage/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+getItem returns object for a missing key (null)
+setItem with a number: stored "42"
+100 localStorage.setItem: 0.9 ms
+```
+</Verdict>
+
+**Every call is a promise.** `getItem` is typed `Promise<string | null>`. Code that reads a setting during render, as you might with `localStorage`, has nothing to read yet. Load it in an effect, or before showing the screen.
+
+**Only strings.** Objects need `JSON.stringify` and `JSON.parse`, as on the web, with the same loss: the `Date` came back as a string. But a number is not converted. Chrome stored `42` as `"42"`. AsyncStorage warned, then threw an error from the Java side of the module, `java.lang.Double cannot be cast to java.lang.String`. TypeScript catches this if your types are honest, since `setItem` takes a `string`; the test had to cast to get past it.
+
+**Writes are expensive one at a time.** A hundred `setItem` calls, each awaited, took 693.5 ms, about 7 ms each. Chrome's synchronous `localStorage` did the same in 0.9 ms. Reading the hundred keys back in one `multiGet` took 6.5 ms. On a phone, group your reads and writes (`multiGet`, `multiSet`), or keep one key holding a JSON object rather than many small keys.
+
+<Says who="tab">So it is localStorage, but async, strings only, and I should batch.</Says>
+<Says who="phone">And it is not encrypted. Tokens and passwords go in SecureStore.</Says>
+
+## SecureStore
+
+<Verdict side="native" command="sh storage.sh   (launch 1)" outcome="output">
+```text
+ LOG  SecureStore 10,000 characters: stored 10000 characters
+ LOG  SecureStore key with spaces threw: Invalid key provided to SecureStore. Keys must not be empty and contain only alphanumeric characters, ".", "-", and "_".
+```
+</Verdict>
+
+SecureStore stored and returned a 10,000-character value on this Android emulator. It is strict about keys: letters, digits, `.`, `-` and `_` only, so `token_${id}` works and `bad key 1!` does not. It also has synchronous versions of its functions; its documentation for `setItem` notes that it "blocks the JavaScript thread". Use the `Async` functions unless you have a reason not to.
+
+<Aside title="Not covered here">
+<p>For larger or structured data there are databases (<code>expo-sqlite</code>) and faster key-value stores that need a development build, which Expo Go cannot run. iOS was not run, and SecureStore's behaviour there, including size limits, may differ.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="You port a web settings hook that calls <code>localStorage.getItem('theme')</code> during render. What happens in React Native?"
+  options={[
+    { text: 'It works: React Native provides localStorage.', why: 'The run found localStorage undefined. The hook would throw.' },
+    { text: 'It throws, because localStorage does not exist; switch to AsyncStorage and read the value in an effect.', correct: true, why: 'AsyncStorage returns a promise, so the value arrives after the first render, not during it.' },
+    { text: 'It returns null until the app restarts.', why: 'There is no localStorage object to call getItem on.' },
+  ]}
+/>
+
+<Quiz
+  question="<code>AsyncStorage.setItem('count', count)</code>, where count is a number, made it past a JavaScript-only code review. What happened on Android?"
+  options={[
+    { text: 'It stored "5", like localStorage.', why: 'That is what Chrome did. AsyncStorage threw instead.' },
+    { text: 'A warning, then an error: java.lang.Double cannot be cast to java.lang.String.', correct: true, why: 'Values must be strings. Store String(count), or a JSON string.' },
+    { text: 'Nothing: the value was silently dropped.', why: 'It was not silent: there was a warning, then the call threw.' },
+  ]}
+/>
+
+## What to take with you
+
+- `localStorage`, `sessionStorage` and `indexedDB` do not exist in React Native.
+- AsyncStorage persisted across a restart. It is asynchronous, unencrypted, and takes strings only: a number threw a Java error.
+- One-at-a-time writes cost about 7 ms each here; batch with `multiGet` and `multiSet`.
+- Put tokens and secrets in SecureStore. It persisted, held 10,000 characters, and accepts only simple keys.

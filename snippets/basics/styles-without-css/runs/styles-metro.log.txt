@@ -1,0 +1,17 @@
+ LOG  A padding: 16 (control)    x=0 y=16.38 w=132.19 h=51.81
+ LOG  B padding: '16px'          x=0 y=16.38 w=100.19 h=19.81
+ LOG  C margin: '16px 24px'      x=0 y=16.38 w=100.19 h=19.81
+ LOG  D width: '50%'             x=0 y=16.38 w=205.71 h=19.81
+ LOG  E width: '50vw'            x=0 y=16.38 w=100.19 h=19.81
+ LOG  F borderRadius: '1rem'     x=16 y=16 w=80 h=80
+ LOG  flatten: {"color":"blue","fontSize":20}
+ LOG  G boxShadow string         x=120 y=16 w=80 h=80
+ LOG  H transform string         x=224 y=16 w=80 h=80
+ LOG  I lineHeight: 24           x=16 y=16 w=379.05 h=48
+ LOG  I lineHeight: 24           x=16 y=16 w=379.43 h=48
+ LOG  J lineHeight: 1.5          x=16 y=75.81 w=379.05 h=3.05
+ LOG  J lineHeight: 1.5          x=16 y=75.81 w=379.43 h=3.05
+ LOG  K padding: '16'            x=0 y=16.38 w=132.19 h=51.81
+ LOG  mutating a StyleSheet.create style: TypeError: Cannot assign to read-only property 'padding'
+ LOG  pixel ratio 2.625, window 411.42857142857144 x 838.4761904761905
+Android Bundled 1909ms index.ts (712 modules)

@@ -1,0 +1,3 @@
+request: "GET /photo.png HTTP/1.1" 200 -
+request: code 404, message File not found
+request: "GET /missing.png HTTP/1.1" 404 -

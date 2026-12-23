@@ -1,0 +1,8 @@
+Image memory runs, 2026-12-21. App PSS after loading, by variant (MB):
+  run    small  big  big-resize  notes
+  B      214    267  210         system dialog blocked swipes; 11 images (first screen) loaded
+  C      208    272  206         same: dialog blocked swipes; 11 images loaded
+  D      225    284  219         scrolled to row ~49 (screenshot runs/scrolled-*.png); 46/49/58 requests
+An earlier set (212 / 271 / 211) loaded from Expo Go's disk cache (0 server requests)
+before the per-run URL token was added; not used.
+Host was heavily loaded (load average 25-47 on 8 cores) during B and C.

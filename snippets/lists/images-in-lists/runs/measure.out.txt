@@ -1,0 +1,7 @@
+   (tapped Wait on a system dialog)
+small: app memory (PSS) 225 MB, image requests 46, small: 80 images loaded
+measure.sh: line 12: 33358 Terminated: 15          python3 "$H/server/serve.py" > "$H/runs/server-$V.log" 2>&1
+big: app memory (PSS) 284 MB, image requests 49, big: 80 images loaded
+measure.sh: line 12: 33680 Terminated: 15          python3 "$H/server/serve.py" > "$H/runs/server-$V.log" 2>&1
+big-resize: app memory (PSS) 219 MB, image requests 58, big-resize: 100 images loaded
+measure.sh: line 25: 33956 Terminated: 15          python3 "$H/server/serve.py" > "$H/runs/server-$V.log" 2>&1

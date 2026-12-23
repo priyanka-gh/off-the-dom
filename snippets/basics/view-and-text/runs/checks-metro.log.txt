@@ -1,0 +1,4 @@
+Android Bundled 1678ms index.ts (712 modules)
+ LOG  0. App mounted
+ LOG  4. onPress fired on the Pressable
+ LOG  4. onPress fired on the Pressable

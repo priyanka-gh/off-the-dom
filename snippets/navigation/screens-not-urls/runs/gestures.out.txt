@@ -1,0 +1,49 @@
+## before: content-desc="count-3"
+## on Details, back button: content-desc="Navigate up"
+## after back: content-desc="count-3"
+ LOG     409 ms  Home mounted
+ LOG     413 ms  Home focused
+ LOG    2427 ms  Home timer still running
+ LOG    4456 ms  Home timer still running
+ LOG    6462 ms  Home timer still running
+ LOG    8475 ms  Home timer still running
+ LOG   10492 ms  Home timer still running
+ LOG   12510 ms  Home timer still running
+ LOG   14525 ms  Home timer still running
+ LOG   16542 ms  Home timer still running
+ LOG   18560 ms  Home timer still running
+ LOG   20574 ms  Home timer still running
+ LOG   22596 ms  Home timer still running
+ LOG   24611 ms  Home timer still running
+ LOG   26626 ms  Home timer still running
+ LOG   28641 ms  Home timer still running
+ LOG   30663 ms  Home timer still running
+ LOG   31696 ms  Details 42 mounted
+ LOG   31699 ms  Home blurred
+ LOG   31700 ms  state: Home > Details
+ LOG   32675 ms  Home timer still running
+ LOG   34696 ms  Home timer still running
+ LOG   36709 ms  Home timer still running
+ LOG   38725 ms  Home timer still running
+ LOG   40745 ms  Home timer still running
+ LOG   42763 ms  Home timer still running
+ LOG   44775 ms  Home timer still running
+ LOG   46794 ms  Home timer still running
+ LOG   47817 ms  Details 42 unmounted
+ LOG   47825 ms  Home focused
+ LOG   47828 ms  state: Home
+ LOG   48808 ms  Home timer still running
+ LOG   50825 ms  Home timer still running
+ LOG   52847 ms  Home timer still running
+ LOG   54861 ms  Home timer still running
+ LOG   56710 ms  Details 7 mounted
+ LOG   56714 ms  Home blurred
+ WARN  Non-serializable values were found in the navigation state. Check:
+
+Details > params.onDone (Function)
+
+This can break usage such as persisting and restoring state. This might happen if you passed non-serializable values such as function, class instances etc. in params. If you need to use components with callbacks in your 
+ LOG   56725 ms  state: Home > Details
+ LOG   56875 ms  Home timer still running
+ LOG   58894 ms  Home timer still running
+ LOG   60915 ms  Home timer still running

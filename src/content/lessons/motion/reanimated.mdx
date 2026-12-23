@@ -1,0 +1,120 @@
+---
+title: Reanimated and worklets
+summary: "Reanimated runs your animation code on the UI thread. With JavaScript blocked for five seconds, its boxes kept moving, including a width the native driver refused. The cost is a second JavaScript world: worklets get a copy of their closure, cannot call your ordinary functions, and talk back through shared values and scheduleOnRN."
+minutes: 13
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+The last chapter left two problems. Animations computed in JavaScript stop when JavaScript is busy, and the native driver, which avoids that, cannot animate layout properties such as `width` and cannot follow a finger. Reanimated takes a different route. It runs a second JavaScript runtime on the UI thread and lets you write small functions, called **worklets**, that run there.
+
+This chapter uses `react-native-reanimated` 4.7.1 and `react-native-worklets` 0.13.3, the versions `npx expo install` picked for this Expo SDK, in Expo Go on the Android 15 emulator.
+
+## Through the same block
+
+The test (`snippets/motion/reanimated/native/Boxes.tsx`) reuses the last chapter's setup: three boxes on the same 12-second slide, with the JavaScript thread blocked for five seconds, three seconds in.
+
+```tsx
+const x = useSharedValue(0);
+const width = useSharedValue(60);
+const slide = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+const grow = useAnimatedStyle(() => ({ width: width.value }));
+
+x.value = withTiming(300, { duration: 12000, easing: Easing.linear });
+width.value = withTiming(360, { duration: 12000, easing: Easing.linear });
+```
+
+The orange box is the last chapter's `Animated` with the JavaScript driver, as a control. The violet box slides with Reanimated, and the green box grows its `width` with Reanimated. Two runs:
+
+<Verdict side="native" command="sh capture.sh   (two runs)" outcome="output">
+```text
+run 1: block from 3.08 s to 8.12 s after start
+  +0.33 s   orange Animated JS 57.0   violet Reanimated x 53.9    green Reanimated width 113.7
+  +4.47 s   orange Animated JS 77.1   violet Reanimated x 176.6   green Reanimated width 236.4
+run 2: block from 3.22 s to 8.22 s after start
+  +0.37 s   orange Animated JS 60.0   violet Reanimated x 53.9    green Reanimated width 113.7
+  +4.71 s   orange Animated JS 78.3   violet Reanimated x 149.5   green Reanimated width 209.3
+```
+</Verdict>
+
+(Times are when each screenshot began, measured from the start log. A screenshot took four to five seconds on this emulator, so the moment it shows comes later than its start. The full output is in `runs/capture-1.out.txt` and `runs/capture-2.out.txt`.)
+
+In both runs, the screenshot taken during the block shows orange stopped near 77, where it was when JavaScript stopped. The violet box had moved on to 176.6 and 149.5. The green box's width, a layout property the native driver rejected outright, kept growing too, and in step with violet: 236.4 is 60 plus 176.4, and 209.3 is 60 plus 149.3.
+
+<figure class="closeup">
+  <img src="/shots/motion/reanimated/during-block-android.png" alt="Emulator screen during the block: the orange box is near the left, the violet box has moved further right, and the green bar has grown to the same right edge as the violet box." width="540" height="460" />
+  <figcaption>Run 2, during the block. The orange box waits for JavaScript; the violet box and the green bar keep going on the UI thread.</figcaption>
+</figure>
+
+
+## Worklets are a second JavaScript world
+
+The functions passed to `useAnimatedStyle` above are worklets. A Babel plugin from `react-native-worklets` finds them and prepares a copy of their code to run on the UI thread. You do not add it yourself: Expo's Babel preset adds it when the package is installed ("Automatically add worklets or reanimated plugin when package is installed", says `babel-preset-expo`'s config). You can write your own with a `'worklet'` directive and run them with `scheduleOnUI`. `native/Worklets.tsx` tries five things:
+
+<Verdict side="native" command="native/Worklets.tsx" outcome="output">
+```text
+ LOG  1. component code runs on runtime kind 1 (ReactNative); UI is 2
+ LOG  1. worklet runs on runtime kind 2
+ LOG  2. worklet sees label=before, sets box.n = 99, sees box.n = 99
+ LOG  3. worklet calling plain() threw: [Worklets] Tried to synchronously call a Remote Function. Called "plain" on the UI Runtime.
+ LOG  5. React state is now: set from the UI thread with scheduleOnRN
+ LOG  2. JS afterwards: label=after, box.n=1
+ LOG  4. JS reads shared.value = 42
+```
+</Verdict>
+
+**1. Where it runs.** Component code ran in the React Native runtime (kind 1). The worklet ran in the UI runtime (kind 2), a separate JavaScript engine on the UI thread.
+
+**2. The closure is a copy.** The test set `let label = 'before'`, scheduled a worklet, and then set `label = 'after'`. The worklet printed `before`. It also set `box.n = 99` on an object from the component, and saw 99, but back in the component, `box.n` was still 1. A worklet gets a copy of what it closes over, taken when it is sent to the UI thread. Nothing it changes in that copy comes back.
+
+```tsx
+let label = 'before';
+const box = { n: 1 };
+scheduleOnUI(() => { 'worklet'; box.n = 99; console.log(label, box.n); });   // before 99
+label = 'after';
+// later, in the component: label is 'after', box.n is 1
+```
+
+**3. Ordinary functions are out of reach.** A worklet that called `plain()`, a normal function from the same file, threw: `Tried to synchronously call a Remote Function`. Here it was caught. The first version of this test made the same mistake by accident, calling a small helper from inside a worklet with no `try`, and the whole app stopped on a red error screen with that message. Any function a worklet calls has to be a worklet too.
+
+**4. Shared values cross over.** A worklet set `shared.value = 42`, and the component read 42. `useSharedValue` is the supported way to hold state both runtimes can see; it is what the boxes above animate.
+
+**5. scheduleOnRN calls back.** To run normal code, such as a React state setter, from a worklet, schedule it on the React Native runtime. `scheduleOnRN(setMessage, '…')` updated the component's state. `runOnJS`, the older name you will see in tutorials, is marked `@deprecated Use scheduleOnRN instead` in this version's types.
+
+<Says who="tab">It is like a Web Worker, then. A copy of the code, and messages back and forth.</Says>
+<Says who="phone">A lot like that. The difference is that this worker sits on the thread that draws, so it can move views every frame without asking your JavaScript.</Says>
+
+<Aside title="Not measured here">
+<p>On Android, Reanimated has to make layout changes such as the green box's width through the native view system, which may cost more than a transform. This run only shows that the width kept changing during the block, not what each frame cost. The profiling chapter measures frame cost. iOS was not run.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="In a worklet, you call <code>formatPrice(value)</code>, a helper defined in a normal module. What happens?"
+  options={[
+    { text: 'It works: the worklet can call anything in scope.', why: 'In the run, calling a plain function from a worklet threw "Tried to synchronously call a Remote Function".' },
+    { text: 'It throws, and uncaught it stops the app on a red screen.', correct: true, why: 'Make the helper a worklet with the <code>\'worklet\'</code> directive, or send the value back with <code>scheduleOnRN</code> and format it there.' },
+    { text: 'It runs, but a frame later.', why: 'Nothing schedules it. Calling it from the UI runtime is an error.' },
+  ]}
+/>
+
+<Quiz
+  question="A component keeps a counter in <code>useRef</code>, and a gesture worklet increments <code>ref.current</code>. Will the component see the new values?"
+  options={[
+    { text: 'Yes, refs are shared by reference.', why: 'The worklet works on a copy of its closure. In the run, box.n was 99 inside the worklet and still 1 in the component.' },
+    { text: 'No: use a shared value, or call back with scheduleOnRN.', correct: true, why: '<code>shared.value = 42</code> on the UI side was read as 42 by the component. A shared value is the bridge.' },
+    { text: 'Only after the next render.', why: 'Renders do not copy anything back from the worklet. The copy stays on the UI side.' },
+  ]}
+/>
+
+## What to take with you
+
+- Reanimated runs animations on the UI thread. With JavaScript blocked, its translateX and its `width` kept moving, while `Animated` with the JS driver stopped.
+- Worklets run in a separate JavaScript runtime on the UI thread.
+- A worklet gets a copy of its closure, taken when it is scheduled; changes it makes do not come back.
+- A worklet cannot call ordinary functions. The error ends the app if not caught.
+- Share state with `useSharedValue`, and call back into React with `scheduleOnRN` (formerly `runOnJS`).

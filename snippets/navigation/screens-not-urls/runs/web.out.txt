@@ -1,0 +1,9 @@
+## before: Count: 3   url /
+## on Details: url /details/42
+## after back: Count: 0   url /
+    31 ms  Home mounted
+   819 ms  Home unmounted
+   820 ms  Details 42 mounted
+  5832 ms  Details 42 unmounted
+  5832 ms  Home mounted
+chrome 159.0.8154.6, react-router 7.18.8

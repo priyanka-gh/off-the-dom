@@ -1,0 +1,136 @@
+---
+// A left-to-right chain of stages joined by sketched arrows: a compile pipeline,
+// the life of a request, the states of a future. Stacks vertically on phones.
+import Frame from './Frame.astro';
+import Ink from './Ink.astro';
+import { curve, polyline } from '../lib/sketch';
+
+interface Stage {
+  title: string;
+  note?: string;
+  // "web" and "native" colour the stage for that side; "js" and "ui" for a thread;
+  // "sun" marks the one to look at.
+  tone?: 'web' | 'native' | 'js' | 'ui' | 'sun' | 'plain';
+  // Small monospace sample shown inside the stage.
+  code?: string;
+}
+interface Props {
+  stages: Stage[];
+  caption?: string;
+}
+const { stages, caption } = Astro.props;
+const ink = { web: 'var(--web-deep)', native: 'var(--nat-deep)', js: 'var(--ink)', ui: 'var(--ink)', sun: 'var(--ink)', plain: 'var(--ink)' };
+---
+
+<figure class="flow wide">
+  <ol>
+    {
+      stages.map((stage, i) => (
+        <li class:list={['stage', stage.tone ?? 'plain']}>
+          <div class="card">
+            <Frame ink={ink[stage.tone ?? 'plain']} seed={70 + i * 9} />
+            <strong>{stage.title}</strong>
+            {stage.code && <code>{stage.code}</code>}
+            {stage.note && <span set:html={stage.note} />}
+          </div>
+          {i < stages.length - 1 && (
+            <svg class="arrow" viewBox="0 0 44 30" width="44" height="30" aria-hidden="true">
+              <Ink paths={[...curve([[3, 16], [16, 13], [28, 17], [38, 15]], { seed: 200 + i, weight: 2.4, wobble: 1.2 }), ...polyline([[29, 6], [40, 15], [29, 24]], { seed: 300 + i, weight: 2.4 })]} />
+            </svg>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .flow {
+    margin-inline: 0;
+  }
+  ol {
+    display: flex;
+    align-items: stretch;
+    list-style: none;
+    margin: 0;
+    padding: 0 !important;
+  }
+  .stage {
+    display: flex;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0 !important;
+  }
+  .stage:last-child {
+    flex: 1 1 0;
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    flex: 1;
+    align-self: stretch;
+    min-width: 0;
+    padding: 0.9rem 0.95rem 1rem;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+  .sun .card {
+    background: var(--sun-wash);
+  }
+  strong {
+    font-family: var(--head);
+    font-size: 1.08rem;
+    font-weight: 750;
+    font-stretch: 88%;
+    line-height: 1.15;
+  }
+  .web strong {
+    color: var(--web-deep);
+  }
+  .native strong {
+    color: var(--nat-deep);
+  }
+  .js .card {
+    background: color-mix(in srgb, var(--js-lane) 35%, transparent);
+  }
+  .ui .card {
+    background: color-mix(in srgb, var(--ui-lane) 35%, transparent);
+  }
+  code {
+    background: none;
+    padding: 0;
+    font-size: 0.82rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .card span {
+    color: var(--soft);
+  }
+  .arrow {
+    flex: none;
+    margin-inline: 0.1rem;
+  }
+  figcaption {
+    margin-top: 0.9rem;
+    font-size: 0.95rem;
+    color: var(--soft);
+  }
+  @media (max-width: 46rem) {
+    ol {
+      flex-direction: column;
+    }
+    .stage {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .arrow {
+      align-self: center;
+      transform: rotate(90deg);
+      margin-block: 0.2rem;
+    }
+  }
+</style>

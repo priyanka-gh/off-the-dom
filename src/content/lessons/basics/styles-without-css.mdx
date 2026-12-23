@@ -1,0 +1,248 @@
+---
+title: Styles without CSS
+summary: Styles are plain objects, numbers have no units, and a CSS string the phone does not understand is dropped without a word. Which strings work, which are ignored, and the lineHeight that collapses a paragraph.
+minutes: 13
+---
+
+import Compare from '../../../components/Compare.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+React Native styles look like CSS written in JavaScript, and most of the time they behave like it. That resemblance is the trap. Some CSS habits carry over, some are rejected by the type checker, and some are accepted by everything, reach the phone, and are quietly thrown away. This chapter runs each one and shows which is which.
+
+## Same card, two ways
+
+<Compare webSays="CSS file, class name" nativeSays="an object, passed as a prop">
+<Fragment slot="web">
+```tsx
+// card.css
+// .card { padding: 16px; border-radius: 12px; }
+// .title { font-size: 18px; font-weight: 600; }
+
+export function Card() {
+  return (
+    <div className="card">
+      <p className="title">Hello</p>
+    </div>
+  );
+}
+```
+</Fragment>
+<Fragment slot="native">
+```tsx
+import { StyleSheet, Text, View } from 'react-native';
+
+export function Card() {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>Hello</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { padding: 16, borderRadius: 12 },
+  title: { fontSize: 18, fontWeight: '600' },
+});
+```
+</Fragment>
+</Compare>
+
+Three differences are already visible. There is no stylesheet file and no class name: a style is an object you hand to one element through its `style` prop. Property names are camelCase, as in React's inline `style` on the web. And the numbers have no `px`.
+
+Since there are no selectors, everything that depends on them is gone with them: no descendant rules, no `:hover`, no `:first-child`, no media queries. A style applies to the element you pass it to and to nothing else, apart from the one exception the previous chapter found, where a `Text` inside a `Text` inherits text styles.
+
+## StyleSheet.create does almost nothing
+
+`StyleSheet.create` looks like it compiles your styles into something. Here is all of it in React Native 0.89.1 (`Libraries/StyleSheet/StyleSheetExports.js`, with a comment about its return type removed):
+
+```js
+create<out S extends ____Styles_Internal>(obj: S): Readonly<S> {
+  if (__DEV__) {
+    for (const key in obj) {
+      if (obj[key]) {
+        Object.freeze(obj[key]);
+      }
+    }
+  }
+  return obj;
+},
+```
+
+It returns the object you gave it. In a development build it also freezes each style, so a style cannot be changed later by accident. On the emulator, assigning `styles.card.padding = 12` after `create` threw:
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+ LOG  mutating a StyleSheet.create style: TypeError: Cannot assign to read-only property 'padding'
+```
+</Verdict>
+
+So you can write a plain object literal in `style` and get the same result. What `create` gives you is type checking when the styles are written apart from the components, and the freeze while developing.
+
+To combine styles you pass an array. Later entries win, and `false`, `null` and `undefined` are skipped, which is what makes `[styles.button, pressed && styles.pressed]` work. `StyleSheet.flatten` shows the merged result:
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+ LOG  flatten: {"color":"blue","fontSize":20}
+```
+</Verdict>
+
+That was `StyleSheet.flatten([{ color: 'red', fontSize: 20 }, false, { color: 'blue' }])`. This array order is the whole of React Native's cascade: no specificity, no `!important`, only the position in the array.
+
+## Numbers are points, not pixels
+
+`padding: 16` is 16 of React Native's own units, not 16 pixels on the screen. Each unit covers several physical pixels, and how many depends on the phone. The emulator here reports a pixel ratio of 2.625 and a window 411.43 units wide:
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+ LOG  pixel ratio 2.625, window 411.42857142857144 x 838.4761904761905
+```
+</Verdict>
+
+That is the same idea as a CSS pixel on a phone's browser, where `devicePixelRatio` does the same job. To compare like with like, the test machine's Chrome was given the same screen (411 by 838, with a device pixel ratio of 2.625) and the same box: 16 of padding around a 100 by 20 child.
+
+<Verdict side="web" command="node ../basics/styles-without-css/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6, devicePixelRatio 2.625, viewport 411 x 838
+padding: 16px around 100 x 20   w=132 h=52
+width: 50vw                     w=205.5 h=20
+line-height 1.5 at 16px font    w=379 h=48, computed line-height 24px
+```
+</Verdict>
+
+On the phone the same box measured 132.19 by 51.81, and a 100 by 20 box measured 100.19 by 19.81. The fractions come from the layout engine snapping every edge to a whole physical pixel: 100 units would be 262.5 pixels, and half a pixel cannot be drawn. So the size you ask for and the size you get can differ in the second decimal place. If you compare layout numbers in tests, round them.
+
+## Strings that are ignored
+
+The style types allow strings in many places. A length such as `padding` or `width` has the type `DimensionValue`, which is `number | string | 'auto' | null`. So this type-checks, apart from one line:
+
+```tsx
+<View
+  style={{
+    padding: '16px',
+    margin: '16px 24px',
+    width: '50vw',
+    height: '50%',
+    borderRadius: '1rem',
+    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
+    transform: 'rotate(-3deg)',
+  }}
+>
+  <Text style={{ fontSize: '1.2rem', lineHeight: 1.5, fontWeight: 600 }}>Hello</Text>
+</View>
+```
+
+<Verdict side="native" command="tsc -p ." outcome="error">
+```text
+native/Units_fails.tsx(17,13): error TS2322: Type '{ fontSize: string; lineHeight: number; fontWeight: 600; }' is not assignable to type '____TextStyleProp_Internal | undefined'.
+  Types of property 'fontSize' are incompatible.
+    Type 'string' is not assignable to type 'number'.
+```
+</Verdict>
+
+`fontSize` must be a number. Everything on the `View` passed. To see what the phone does with those strings, each was put on a box wrapped around the same 100 by 20 orange child, and each box logged its size. Case A is the control, written the React Native way.
+
+<Device
+  android="/shots/basics/styles-without-css/styles-android.png"
+  ios="pending"
+  caption="A and K have 16 of padding (the pale band). B, C and E have none. D is half the screen wide. Below: the borderRadius box has square corners, the boxShadow string drew a shadow, the transform string rotated the box. At the bottom, paragraph J has collapsed."
+/>
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+ LOG  A padding: 16 (control)    x=0 y=16.38 w=132.19 h=51.81
+ LOG  B padding: '16px'          x=0 y=16.38 w=100.19 h=19.81
+ LOG  C margin: '16px 24px'      x=0 y=16.38 w=100.19 h=19.81
+ LOG  D width: '50%'             x=0 y=16.38 w=205.71 h=19.81
+ LOG  E width: '50vw'            x=0 y=16.38 w=100.19 h=19.81
+ LOG  K padding: '16'            x=0 y=16.38 w=132.19 h=51.81
+```
+</Verdict>
+
+`'16px'` gave no padding. `'16px 24px'` gave no margin (the box sits at x=0, where a 24 margin would have moved it). `'50vw'` gave no width, so the box shrank to its child. Metro printed no warning for any of them: the log above is everything the run logged about these boxes. `'50%'` worked, and so did `'16'`, a number written as a string.
+
+The reason is in the code that turns a style value into a length, in React Native 0.89.1 (`ReactCommon/react/renderer/components/view/conversions.cpp`; 0.88.2, which the phone ran, has the same code in `conversions.h`):
+
+```cpp
+} else if (value.hasType<std::string>()) {
+  const auto stringValue = (std::string)value;
+  if (stringValue == "auto") {
+    result = yoga::StyleLength::ofAuto();
+    return;
+  } else {
+    auto parsed = parseCSSProperty<CSSNumber, CSSPercentage>(stringValue);
+    if (std::holds_alternative<CSSPercentage>(parsed)) {
+      result =
+          yoga::StyleLength::percent(std::get<CSSPercentage>(parsed).value);
+      return;
+    } else if (std::holds_alternative<CSSNumber>(parsed)) {
+      result = yoga::StyleLength::points(std::get<CSSNumber>(parsed).value);
+      return;
+    }
+  }
+}
+result = yoga::StyleLength::undefined();
+```
+
+A length string can be `"auto"`, a percentage or a bare number. Anything else, any unit included, falls through to the last line and becomes undefined, which is the same as not setting the style at all. There is no shorthand either: `margin` takes one value, and the four sides are `marginTop`, `marginHorizontal` and so on.
+
+`borderRadius: '1rem'` failed the same way: its corners stayed square. Its parser is stricter still and takes only a number or a percentage.
+
+<Says who="tab">So the type checker lets me write <code>'16px'</code>, nothing warns me, and the padding is just missing?</Says>
+<Says who="phone">Yes. The type only says "a string". Which strings I understand is decided when the value reaches me, and an unknown one is treated as if you never wrote it.</Says>
+
+## Strings that do work
+
+Some newer style properties do take CSS syntax, because React Native parses their strings in JavaScript before they reach the native side: `boxShadow` (in `processBoxShadow.js`), `transform` (in `processTransform.js`) and `filter`. In the screenshot, the white box has the shadow from `'0 2px 8px rgba(0, 0, 0, 0.25)'`, and the orange one is turned by `'rotate(-3deg)'`. Colours take CSS strings too: hex and `rgba()` both drew correctly in this chapter's run, and the previous chapter used the name `'tomato'`.
+
+So the rule is not "no strings". It is: a length is a number or a percentage, and a string in CSS syntax works only where React Native has written a parser for that property. When a style seems to do nothing, check that first.
+
+## lineHeight is a length, not a ratio
+
+In CSS, `line-height: 1.5` means one and a half times the font size, and the Chrome run above computed it as 24px for a 16px font. In React Native, `lineHeight` is typed as a number and that number is a height in points. Paragraph I has `lineHeight: 24`; paragraph J has `lineHeight: 1.5`, the CSS way:
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+ LOG  I lineHeight: 24           x=16 y=16 w=379.05 h=48
+ LOG  J lineHeight: 1.5          x=16 y=75.81 w=379.05 h=3.05
+```
+</Verdict>
+
+<figure class="closeup">
+  <img src="/shots/basics/styles-without-css/styles-closeup-android.png" alt="Close-up of the emulator screen: a purple square with square corners, a white square with a soft shadow, an orange square rotated slightly, a paragraph with two readable lines, and below it a thin strip of overlapping letters." width="540" height="260" />
+  <figcaption>The bottom of the same Android screenshot, enlarged. Paragraph J is the thin strip of overlapping letters at the bottom.</figcaption>
+</figure>
+
+Two lines at 24 points make 48. Two lines at 1.5 points make 3.05: every line is drawn on top of the others in a strip three points tall. Nothing checks this, because 1.5 is a perfectly good number. Write the height you want, `fontSize * 1.5` if you think in ratios.
+
+## Check yourself
+
+<Quiz
+  question="A design handoff gives you <code>padding: '12px 16px'</code>. You paste it into a React Native style. What happens?"
+  options={[
+    { text: 'The type checker rejects it.', why: '<code>padding</code> is a <code>DimensionValue</code>, which allows any string. The type checker accepted <code>&#39;16px&#39;</code> and <code>&#39;16px 24px&#39;</code> in this chapter.' },
+    { text: 'The view gets no padding, with no error or warning.', correct: true, why: 'Lengths accept only a number, a percentage or <code>&#39;auto&#39;</code>. Anything else becomes undefined. Write <code>paddingVertical: 12, paddingHorizontal: 16</code>.' },
+    { text: 'React Native reads the first value and uses 12 on every side.', why: 'It does not split the string at all. The whole string fails to parse.' },
+  ]}
+/>
+
+<Quiz
+  question="A button's style is <code>[styles.base, disabled &amp;&amp; styles.disabled, styles.primary]</code>. <code>styles.disabled</code> and <code>styles.primary</code> both set <code>backgroundColor</code>. When <code>disabled</code> is true, which colour shows?"
+  options={[
+    { text: 'The one from <code>styles.disabled</code>, because it is more specific.', why: 'There is no specificity in React Native. Only the position in the array counts.' },
+    { text: 'The one from <code>styles.primary</code>, because it comes last.', correct: true, why: 'Later entries win. Put <code>disabled &amp;&amp; styles.disabled</code> at the end if it should override the rest.' },
+    { text: 'Neither: two values for one property is an error.', why: 'Merging is the point of the array. The later value simply replaces the earlier one.' },
+  ]}
+/>
+
+## What to take with you
+
+- A style is a plain object passed to one element. No selectors, no cascade apart from `Text` inside `Text`, no media queries.
+- `StyleSheet.create` returns your object unchanged and freezes it in development. Arrays merge styles, and the last entry wins.
+- Numbers are density-independent points, like CSS pixels on a phone. The layout engine snaps them to whole physical pixels.
+- A length is a number, a percentage or `'auto'`. Strings with units (`'16px'`, `'1rem'`, `'50vw'`) and shorthands (`'16px 24px'`) pass the type checker and are silently ignored on the phone.
+- `boxShadow`, `transform`, `filter` and colours do take CSS strings.
+- `lineHeight` is a height in points, not a multiplier. `1.5` collapses the paragraph.

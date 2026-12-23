@@ -1,0 +1,13 @@
+/data/local/tmp/f/./: 7 files pulled, 0 skipped. 129.6 MB/s (72576112 bytes in 0.534s)
+1797861121169 ms   orange (JS driver) 41.3   violet (native driver) 42.5
+1797861123918 ms   orange (JS driver) 76.0   violet (native driver) 114.9
+1797861127105 ms   orange (JS driver) 76.0   violet (native driver) 190.7
+1797861130258 ms   orange (JS driver) 270.3   violet (native driver) 271.0
+1797861133185 ms   orange (JS driver) 300.4   violet (native driver) 300.4
+1797861133971 ms   orange (JS driver) 300.4   violet (native driver) 300.4
+1797861134769 ms   orange (JS driver) 300.4   violet (native driver) 300.4
+ LOG  start 1797861120816
+ LOG  block begins 1797861123856
+ LOG  block ends 1797861128857
+ LOG  native done 1797861132852
+ LOG  js done 1797861132870

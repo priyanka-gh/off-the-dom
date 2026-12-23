@@ -1,0 +1,8 @@
+ LOG    201 ms  render
+ LOG    288 ms  new architecture flags: RN$Bridgeless=true, nativeFabricUIManager present, __turboModuleProxy absent
+ LOG    289 ms  useLayoutEffect: getBoundingClientRect() = x -10, y 100, width 300, height 120
+ LOG    291 ms  useLayoutEffect: nodeName RN:View, offsetWidth 200, parent RN:View, children 1
+ LOG    306 ms  1000 synchronous getBoundingClientRect() calls took 12.6 ms
+ LOG    307 ms  measure() callback: width 300, height 120, pageX -10, pageY 100
+ LOG    308 ms  useLayoutEffect finished
+ LOG    480 ms  onLayout: width 200, height 80

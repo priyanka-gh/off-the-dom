@@ -1,0 +1,76 @@
+---
+// A broken sample the reader fixes in place, in an embedded Expo Snack.
+// `code` is the whole App.js; `task` says what is wrong to look for.
+// Every Snack must break the way the chapter says it does: run it before publishing.
+interface Props {
+  code: string;
+  task: string;
+  platform?: 'ios' | 'android' | 'web';
+}
+const { code, task, platform = 'ios' } = Astro.props;
+const params = new URLSearchParams({ code, platform, preview: 'true', theme: 'light' });
+---
+
+<figure class="snack wide">
+  <p class="task"><span class="hand">your turn</span> <span set:html={task} /></p>
+  <div class="slot" data-snack-src={`https://snack.expo.dev/embedded?${params}`}>
+    <button type="button" class="btn sun" data-snack-load>Load the editor</button>
+    <p class="hand">Opens an Expo Snack: a real phone preview, running in your browser.</p>
+  </div>
+</figure>
+
+<script>
+  // The editor is heavy: load it only when the reader asks.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-snack-load]')) {
+    button.addEventListener('click', () => {
+      const slot = button.closest<HTMLElement>('[data-snack-src]')!;
+      const frame = document.createElement('iframe');
+      frame.src = slot.dataset.snackSrc!;
+      frame.title = 'Expo Snack editor';
+      frame.loading = 'lazy';
+      slot.replaceChildren(frame);
+      slot.classList.add('loaded');
+    });
+  }
+</script>
+
+<style>
+  .snack {
+    margin-inline: 0;
+  }
+  .task {
+    margin: 0 0 0.8rem;
+    max-width: var(--measure);
+  }
+  .task .hand {
+    margin-right: 0.4rem;
+    color: var(--nat-deep);
+  }
+  .slot {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 0.6rem;
+    min-height: 16rem;
+    border: 2px dashed var(--line);
+    border-radius: 16px;
+    background: var(--wash);
+  }
+  .slot p {
+    margin: 0;
+    color: var(--soft);
+  }
+  .slot.loaded {
+    display: block;
+    min-height: 0;
+    border: 0;
+    background: none;
+  }
+  .slot :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 32rem;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+  }
+</style>

@@ -1,0 +1,122 @@
+---
+title: Profiling a slow screen
+summary: "A list that scrolls badly, measured from inside the app: JavaScript frames per second, long tasks through the same PerformanceObserver as the web, and React's Profiler. They pointed at 3,000 wasted row renders; the fix took JavaScript from 0.8 to over 33 frames a second. Android's own frame statistics could not tell the two apart on this emulator, and why matters."
+minutes: 13
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+This part has shown, one at a time, the ways a phone screen gets slow: work on the JavaScript thread, re-renders, animations and gestures waiting for JavaScript. A real slow screen does not tell you which one it is. This chapter measures one, finds the cause, fixes it, and measures again, using tools a script can read, so every number is repeatable.
+
+## The slow screen
+
+`snippets/motion/profiling/native/Slow.tsx.template` is a plausible mistake: a `FlatList` of 500 rows, under a parent that shows a clock and re-renders twice a second. Each row computes something in render that takes 3 ms. Nothing about the rows changes when the clock ticks.
+
+`measure.sh` starts it in Expo Go on the Android 15 emulator, resets the counters, scrolls six screens down and six back, and asks the app for a report.
+
+## Four measurements
+
+The app measures itself in three ways, all of which you can copy into your own screen.
+
+- **JavaScript frames per second.** A `requestAnimationFrame` loop counts how many frames the JavaScript thread kept up with. It plays the part of the JS figure in the Perf Monitor from the first chapter, in a form a script can read.
+- **Long tasks.** React Native has the web's `PerformanceObserver`. The app logged its `supportedEntryTypes` as `mark, measure, event, longtask, resource`, and observes `longtask` entries: stretches of JavaScript that kept the thread busy for a long time, as in the browser.
+- **React's `<Profiler>`.** Its `onRender` callback reports how long each commit spent rendering.
+
+The fourth comes from Android: `adb shell dumpsys gfxinfo` keeps statistics on the frames the app's UI thread drew.
+
+```tsx
+const po = new PerformanceObserver((list) => count(list.getEntries()));
+po.observe({ entryTypes: ['longtask'] });
+// in the report: entries not yet delivered to the callback
+count(po.takeRecords());
+```
+
+The `takeRecords()` call matters. In the first version of this test, the slow screen reported zero long tasks, after 19 seconds of rendering. The observer's callback had not run yet, probably because the JavaScript thread was never free to run it. Collecting pending entries with `takeRecords()` fixed the count.
+
+<Verdict side="native" command="VS=slow sh measure.sh   (two runs)" outcome="output">
+```text
+slow: over 24.6 s: 25 long tasks, 24049 ms in long tasks; 19 React commits, 19722 ms rendering; 2959 row renders; JS frames 0.8 per second
+slow: over 24.8 s: 27 long tasks, 24298 ms in long tasks; 19 React commits, 19895 ms rendering; 3101 row renders; JS frames 0.8 per second
+   gfxinfo: Janky frames: 205 (97.62%)
+   gfxinfo: 50th percentile: 150ms
+```
+</Verdict>
+
+The JavaScript side is unambiguous. In 24.6 seconds, 24 seconds were spent in long tasks: the thread was almost never free. It managed 0.8 frames a second. React made only 19 commits, each about a second long, and rendered rows 2,959 times, about 155 rows per commit. With 500 rows in the list and nothing changing in them, that number is the clue.
+
+<Says who="tab">155 rows per commit, and the rows never change. Every tick of the clock renders every mounted row.</Says>
+<Says who="phone">At 3 ms each. That is half a second of JavaScript, twice a second.</Says>
+
+## The cause and the fix
+
+Three things combined. The parent re-renders on every clock tick. `renderItem` is an inline arrow function, so `FlatList` gets a new prop on every render and re-renders its cells. The rows are plain components, so each one renders again and repeats its 3 ms of work. The fixed variant changes all three, using the earlier chapters' tools:
+
+```tsx
+// a stable renderItem, defined once outside the component
+const renderItem = ({ item }) => <Row id={item.id} title={item.title} />;
+
+// rows skip rendering when their props are unchanged, and compute once
+const Row = memo(function Row({ id, title }) {
+  const score = useMemo(() => work(Number(id)), [id]);
+  // ...
+});
+```
+
+<Verdict side="native" command="sh measure.sh   (fixed, two runs)" outcome="output">
+```text
+fixed: over 24.0 s: 37 long tasks, 4874 ms in long tasks; 95 React commits, 2710 ms rendering; 54 row renders; JS frames 35.8 per second
+fixed: over 24.6 s: 41 long tasks, 5901 ms in long tasks; 94 React commits, 2894 ms rendering; 65 row renders; JS frames 33.2 per second
+   gfxinfo: Janky frames: 237 (97.93%)
+   gfxinfo: 50th percentile: 150ms
+```
+</Verdict>
+
+| Over about 24 s of scrolling | slow | fixed |
+|---|---|---|
+| JavaScript frames per second | 0.8, 0.8 | 35.8, 33.2 |
+| Time in long tasks | 24,049 and 24,298 ms | 4,874 and 5,901 ms |
+| React commits | 19, 19 | 95, 94 |
+| Time rendering | 19,722 and 19,895 ms | 2,710 and 2,894 ms |
+| Row renders | 2,959 and 3,101 | 54 and 65 |
+
+Rows now rendered only when they first appeared, 54 and 65 times in the two runs. React committed five times as often, because a free thread can keep up with the scroll and the clock, and each commit was short. The JavaScript thread went from under one frame a second to over 33.
+
+## What Android's numbers said
+
+Both variants had about 97% janky frames and a median frame time of 150 ms in `gfxinfo`. The fix made no difference there, and that is a fact about this setup, not about the fix. `gfxinfo` measures the UI thread's drawing, and this emulator draws in software: the first chapter found its scrolling at 14 frames a second before any JavaScript was involved. When drawing itself is the limit, UI-side statistics cannot show a JavaScript fix.
+
+The general lesson is to measure each thread separately and to measure drawing on real hardware. The JavaScript numbers here were enough to find and fix this problem. A UI-thread problem, such as an expensive shadow or too many views, would need `gfxinfo` or the Perf Monitor's UI figure on a real phone.
+
+<Aside title="Not run here">
+<p>React DevTools and the Hermes sampling profiler go further, down to single components and functions. Both are driven from a browser window, which this course's scripts do not do yet, so they were not run here. The numbers above are from development builds; a release build is faster, but the ratio between the variants is what points to the problem.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A screen's JavaScript frame rate drops to 1 while scrolling, and Profiler shows a few commits of about a second each. What do you look at next?"
+  options={[
+    { text: 'Android\'s gfxinfo janky frames.', why: 'That measures the UI thread. Here the JavaScript thread was the problem, and on this emulator gfxinfo did not change with the fix.' },
+    { text: 'How many components render per commit, and why.', correct: true, why: 'About 155 row renders per commit, for rows that never changed, pointed straight at the cause.' },
+    { text: 'The network.', why: 'Long commits are rendering time. The network does not run on the JavaScript thread during a render.' },
+  ]}
+/>
+
+<Quiz
+  question="Your PerformanceObserver for 'longtask' reports zero long tasks on a screen that is obviously stuck. Why might that be?"
+  options={[
+    { text: 'React Native does not support long tasks.', why: 'It listed longtask in supportedEntryTypes, and the fixed run counted 37 of them.' },
+    { text: 'The callback has not run, because the thread is too busy. Call takeRecords() to collect pending entries.', correct: true, why: 'That is what happened in the first run: zero long tasks reported after 19 seconds of rendering, until the report used takeRecords().' },
+    { text: 'Long tasks only count network requests.', why: 'They count long stretches of JavaScript.' },
+  ]}
+/>
+
+## What to take with you
+
+- Measure from inside the app: a `requestAnimationFrame` counter, `PerformanceObserver` for `longtask`, and React's `<Profiler>`. The same APIs work on the web.
+- On a busy thread, collect long tasks with `takeRecords()`: the callback may not have run yet.
+- The slow screen rendered about 3,000 unchanged rows. A stable `renderItem`, `memo` rows and `useMemo` took JavaScript from 0.8 to over 33 frames a second.
+- Android's `gfxinfo` measures drawing. On this software-rendered emulator it showed the same jank before and after, so measure drawing on a real phone.

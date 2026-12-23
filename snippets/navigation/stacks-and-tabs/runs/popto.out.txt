@@ -1,0 +1,18 @@
+      List mounted (instance #2)
+      Feed tab mounted (instance #1)
+## push post 1
+      Post 1 mounted (instance #3)
+      state: Tabs[Feed [pAGe]{List [cxSN], Post 1 [og2u]}, Profile [k6pC], Settings [MTIw]] (Feed shown)
+   on screen: text="Post 1" text="Post 1" 
+## push post 3 from post
+      Post 3 mounted (instance #4)
+      state: Tabs[Feed [pAGe]{List [cxSN], Post 1 [og2u], Post 3 [_etc]}, Profile [k6pC], Settings [MTIw]] (Feed shown)
+   on screen: text="Post 3" text="Post 3" 
+## popTo post 1 from post
+      instance #4 unmounted
+      state: Tabs[Feed [pAGe]{List [cxSN], Post 1 [og2u]}, Profile [k6pC], Settings [MTIw]] (Feed shown)
+   on screen: text="Post 1" text="Post 1" 
+## Navigate up
+      instance #3 unmounted
+      state: Tabs[Feed [pAGe]{List [cxSN]}, Profile [k6pC], Settings [MTIw]] (Feed shown)
+   on screen: text="List" [List buttons]

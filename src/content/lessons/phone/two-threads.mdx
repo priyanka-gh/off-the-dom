@@ -1,0 +1,203 @@
+---
+title: One thread for your code, one for the screen
+summary: What freezes when your JavaScript is busy, in the browser and on a phone, and why a React Native app can keep scrolling while your code is stuck.
+minutes: 15
+---
+
+import Flow from '../../../components/Flow.astro';
+import Threads from '../../../components/Threads.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+Here is a button whose handler does 200 milliseconds of work before it updates the screen. It is a deliberately bad handler, the kind you get from sorting a big list or parsing a large response at the wrong moment:
+
+```tsx
+function block(ms: number) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {}
+}
+
+<Pressable
+  onPress={() => {
+    block(200);
+    setTaps((n) => n + 1);
+  }}
+>
+```
+
+On the web you already know roughly what happens: the page locks up for a moment. In React Native, some things lock up and some keep moving. Which ones keep moving is decided by threads, and that is what this chapter is about.
+
+## What a stall does in the browser
+
+Start with the platform you know. The script in `snippets/phone/two-threads/stall.mjs` opens a page in Chrome, records every animation frame for one second, and in the middle blocks the page's JavaScript for 200 ms. This is the real output from the test machine (an Intel Mac):
+
+<Verdict side="web" command="node ../phone/two-threads/stall.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+frames in 1 s: 48
+typical gap between frames: 16.7 ms
+stall ran from 302 ms to 502 ms
+gap of 66.7 ms between frames at 11 ms and 77 ms
+gap of 183.3 ms between frames at 311 ms and 494 ms
+```
+</Verdict>
+
+Normally a new frame arrives every 16.7 ms. While the loop ran, there was a gap of 183 ms with no frame at all. (The 67 ms gap at the very start is the page still loading. Ignore it.) The frame after the stall is stamped 494 ms, slightly before the stall ended at 502 ms, because the browser gives one timestamp to a whole frame and it can be a little earlier than the moment your code let go.
+
+The reason is that the browser runs your JavaScript on its main thread, and the main thread is also where it works out styles and layout and prepares each frame. A thread is one sequence of work that runs in order. If your code holds it, nothing else on that thread gets a turn.
+
+## A frame is a deadline
+
+A screen redraws at a fixed rate. At 60 times a second, each frame has 1000 ÷ 60 = 16.67 ms. The React Native docs put it the same way: "iOS and Android devices display at least 60 frames per second, which gives you and the UI system at most 16.67ms to do all of the work" (reactnative.dev/docs/performance). Screens that refresh 120 times a second halve that to 8.33 ms.
+
+If the work for a frame is not ready in time, the screen shows the previous frame again. That is a dropped frame. The same docs say a piece of work that "might take 200ms" will "result in 12 frames being dropped". On the web you just watched the same thing happen in Chrome.
+
+## React Native splits the work in two
+
+A React Native app does not have one thread doing everything. The docs describe two that matter for this chapter (reactnative.dev/architecture/threading-model):
+
+- **The JavaScript thread.** Your components, your hooks and your event handlers run here. So does React's render phase, which works out what the screen should look like.
+- **The UI thread**, often called the main thread. It is "the only thread that can manipulate host views", meaning the real native views the phone draws: the iOS and Android equivalents of your `View` and `Text`.
+
+A change travels from one to the other in three steps:
+
+<Flow
+  stages={[
+    { title: 'Render', code: 'setTaps(n => n + 1)', note: 'React runs your components and builds a new tree', tone: 'js' },
+    { title: 'Commit', note: 'Yoga works out sizes and positions, and the new tree is ready', tone: 'sun' },
+    { title: 'Mount', note: 'The native views on screen are changed', tone: 'ui' },
+  ]}
+  caption="The render pipeline, as described at reactnative.dev/architecture/render-pipeline."
+/>
+
+<Aside title="Where does layout run?">
+<p>The two architecture pages disagree on one detail. The threading model page says the JavaScript thread is "where React's render phase, as well as layout, are executed". The render pipeline page says the commit step, which includes layout, is "asynchronously executed on a background thread". Neither changes the point of this chapter: render runs on the JavaScript thread, and only the UI thread touches the screen.</p>
+</Aside>
+
+<Says who="tab">In the browser my code and the rendering share one thread. So here, if my code is stuck, the screen is not?</Says>
+<Says who="phone">Some of the screen. Anything I can do on my own keeps going. Anything that needs an answer from your code waits for it.</Says>
+
+## Step through one tap
+
+This picture is a schematic, not a measurement: the blocks show which thread does what and in what order, not real durations. Step through it.
+
+<Threads
+  frames={7}
+  code={['onPress={() => {', '  block(200);', '  setTaps((n) => n + 1);', '}}']}
+  steps={[
+    {
+      line: 3,
+      say: 'A quick handler first. The UI thread passes the tap to JavaScript, React renders the change, and the UI thread mounts it in the next frame.',
+      js: [{ from: 0.38, to: 1, label: 'render' }],
+      ui: [{ from: 0, to: 0.38, label: 'tap' }, { from: 1.02, to: 1.72, label: 'mount' }],
+      hands: [{ from: 'ui', at: 0.38, label: 'touch' }, { from: 'js', at: 1, arrive: 1.02, label: 'commit' }],
+    },
+    {
+      line: 2,
+      say: 'Now with <code>block(200)</code>. The JavaScript thread is busy for many frames, so the new count cannot reach the screen until it is free.',
+      js: [{ from: 0.38, to: 5.2, label: 'block(200)', look: 'warn' }, { from: 5.2, to: 5.9, label: 'render' }],
+      ui: [{ from: 0, to: 0.38, label: 'tap' }, { from: 6, to: 6.72, label: 'mount' }],
+      hands: [{ from: 'ui', at: 0.38, label: 'touch' }, { from: 'js', at: 5.9, arrive: 6, label: 'commit' }],
+    },
+    {
+      line: 2,
+      say: 'Meanwhile the reader drags the list. A <code>ScrollView</code> lives on the UI thread, so scrolling carries on in every frame. JavaScript hears about it later.',
+      js: [{ from: 0.38, to: 5.2, label: 'block(200)', look: 'warn' }, { from: 5.2, to: 5.9, label: 'render' }],
+      ui: [
+        { from: 1, to: 1.9, label: 'scroll' },
+        { from: 2, to: 2.9, label: 'scroll' },
+        { from: 3, to: 3.9, label: 'scroll' },
+        { from: 4, to: 4.9, label: 'scroll' },
+        { from: 6, to: 6.72, label: 'mount' },
+      ],
+      scribble: 'scrolling keeps going: it never waited for JavaScript',
+    },
+    {
+      line: 2,
+      say: 'Not everything is that lucky. An animation that JavaScript calculates frame by frame has no new value to show while the thread is busy. Those frames are dropped.',
+      js: [{ from: 0.38, to: 5.2, label: 'block(200)', look: 'warn' }],
+      ui: [{ from: 0, to: 0.8, label: 'anim' }, { from: 5.4, to: 6.2, label: 'anim' }],
+      dropped: [1, 2, 3, 4],
+    },
+  ]}
+/>
+
+The third step is the one that has no browser equivalent. The docs say it directly: "you can happily scroll up and down through a `ScrollView` when the JavaScript thread is locked up because the `ScrollView` lives on the main thread. The scroll events are dispatched to the JS thread, but their receipt is not necessary for the scroll to occur."
+
+## What keeps moving and what freezes
+
+Here is the whole list, from reactnative.dev/docs/performance, with the docs' own words for each:
+
+| While JavaScript is busy | What happens | The docs say |
+|---|---|---|
+| Scrolling a `ScrollView` | Keeps going | "the `ScrollView` lives on the main thread" |
+| Native stack screen transitions | Keep going | "executed on the native main UI thread, so they are not interrupted by frame drops on the JavaScript thread" |
+| `LayoutAnimation` | Keeps going | "unaffected by JS thread and main thread frame drops" |
+| Touch feedback on `TouchableOpacity` | Waits | "cannot process the raw touch events sent over from the main thread" |
+| Animations calculated in JavaScript | Freeze | "Any animations controlled by JavaScript would appear to freeze" |
+| `Animated` | Depends on one flag | It "calculates each keyframe on-demand on the JavaScript thread unless you set `useNativeDriver: true`" |
+
+The pattern is simple once you see it. Work that the UI thread can finish without asking JavaScript anything keeps running. Work that needs a new value from your code waits for your code.
+
+<Says who="tab">So the fix for a slow handler is to make everything native?</Says>
+<Says who="phone">The fix is to keep the JavaScript thread free. Do less in the handler, or do it later. Moving animations to my side helps them, but it does not make a 200 ms handler fast.</Says>
+
+## Seeing the two frame rates
+
+React Native can show you both threads at once. In a development build, open the Dev Menu and turn on the performance monitor. The docs note that "there are two different frame rates": one for the UI thread and one for the JavaScript thread.
+
+Here is that monitor on the test machine, in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator. The test app is the handler from the top of this chapter turned into a loop: one tap starts calling `block(200)` every 250 ms, so the JavaScript thread is busy four fifths of the time. The list was scrolled with `adb shell input swipe`, and each screenshot was taken in the middle of a swipe. The source is `snippets/phone/two-threads/native/DeviceApp.tsx`.
+
+<Device
+  shots={[
+    { label: '1. at rest', src: '/shots/phone/two-threads/perf-1-rest.png' },
+    { label: '2. scrolling', src: '/shots/phone/two-threads/perf-2-scroll.png' },
+    { label: '3. scrolling, JS blocked', src: '/shots/phone/two-threads/perf-3-scroll-blocked.png' },
+  ]}
+  caption="The performance monitor at three moments. Read the two numbers at the top of each: UI on the left, JS on the right."
+/>
+
+| | UI thread | JavaScript thread |
+|---|---|---|
+| 1. At rest | 58 fps | 58 fps |
+| 2. Scrolling | 14 fps | 55 fps |
+| 3. Scrolling while JavaScript is blocked | 14 fps | 19 fps |
+
+Compare rows 2 and 3, which differ only in the blocking. The JavaScript frame rate fell from 55 to 19. The UI frame rate did not move. The list kept scrolling exactly as well as it did before, which is the third step of the stepper above, measured.
+
+<Aside title="Why only 14 frames a second?">
+<p>The emulator on the test machine draws the screen in software, with no graphics card (it was started with <code>-gpu swiftshader_indirect</code>). Scrolling alone already brings its UI thread down to 14 fps, as row 2 shows. A real phone draws with its GPU and scrolls far faster, so do not read these numbers as a phone's. Read the change between rows 2 and 3 instead: that is what blocking JavaScript did.</p>
+</Aside>
+
+Two warnings from the same page before you trust what you see. First, "JavaScript thread performance suffers greatly when running in dev mode. This is unavoidable", so the docs say to "always make sure to test performance in release builds". Second, `console.log` calls left in a bundled app "can cause a big bottleneck in the JavaScript thread". A screen that stutters in development may be fine in release, and a screen that is fine in development can still be slowed down by logging in release.
+
+## Check yourself
+
+<Quiz
+  question="A handler takes 300 ms. During that time the user drags a <code>ScrollView</code>. What do they see?"
+  options={[
+    { text: 'Nothing moves until the handler finishes.', why: 'That is what happens in a browser, where one main thread does both. Here the scroll view lives on the UI thread.' },
+    { text: 'The list scrolls normally.', correct: true, why: 'Scrolling is handled on the UI thread. Scroll events are sent to JavaScript, but the scroll does not wait for them.' },
+    { text: 'The list scrolls, but only after the handler finishes, all at once.', why: 'The UI thread does not queue the scroll for later. It moves the list in every frame on its own.' },
+  ]}
+/>
+
+<Quiz
+  question="An <code>Animated</code> fade freezes whenever a big list renders. Which change targets the cause?"
+  options={[
+    { text: 'Run the animation with <code>useNativeDriver: true</code>.', correct: true, why: 'Without it, <code>Animated</code> calculates each frame on the JavaScript thread, which is busy rendering, so the fade waits in line behind the list. With it, that calculation is no longer JavaScript work.' },
+    { text: 'Raise the animation to 120 frames per second.', why: 'More frames per second means a shorter deadline per frame (8.33 ms instead of 16.67 ms). The busy thread would miss even more of them.' },
+    { text: 'Add <code>console.log</code> calls to find the slow part.', why: 'Measuring is a good instinct, but the docs warn that <code>console.log</code> itself can slow the JavaScript thread in a bundled app. Use the Perf Monitor or a profiler.' },
+  ]}
+/>
+
+## What to take with you
+
+- In the browser one main thread runs your code and prepares frames, so a 200 ms stall is a 200 ms freeze. Measured in Chrome: no frame for 183 ms.
+- React Native has a JavaScript thread for your code and a UI thread that alone changes the native views on screen.
+- Anything the UI thread can do alone keeps going while JavaScript is busy: scrolling, native stack transitions, `LayoutAnimation`.
+- Anything that needs your code waits: touch feedback, renders, animations calculated in JavaScript.
+- Judge speed in a release build. Development mode slows the JavaScript thread by design.

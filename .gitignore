@@ -1,0 +1,15 @@
+node_modules
+dist
+.astro
+.DS_Store
+target
+node_modules/
+snippets/**/node_modules
+snippets/basics/flexbox/rn-yoga/rn-yoga
+# Expo's template came with its own one-commit repository, set aside here
+.git-from-template
+# local tools and native builds, rebuilt by the scripts that need them
+snippets/_tools
+snippets/_native
+.expo
+metro.log

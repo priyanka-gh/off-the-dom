@@ -1,0 +1,9 @@
+no block
+swipes start 1797862352
+swipes end 1797862355
+during-block screenshot taken 1797862356
+1-during-block   orange PanResponder 242.1   violet usePanGesture 236.8   green runOnJS 226.5
+ 2-after-block   orange PanResponder 242.1   violet usePanGesture 236.8   green runOnJS 226.5
+ LOG  orange: grant 1797862352346
+ LOG  orange: first move handled 1797862352362
+ LOG  orange: release handled 1797862353220, dx 242, 15 moves

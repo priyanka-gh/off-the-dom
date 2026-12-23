@@ -1,0 +1,5 @@
+First run of native/Worklets.tsx (2026-12-21): the first worklet called `kind`, a plain
+function, without try/catch. Expo Go showed a red error screen; its first lines read:
+[Worklets] Tried to synchronously call a Remote Function. Called "kind" on the UI Runtime.
+See https://docs.swmansion.com/react-native-worklets/docs/guides/troubleshooting#tried-to-synchronously-call-a-remote-function for more details.
+(The screen also showed a file path under the home folder, so it was not published.)

@@ -1,0 +1,6 @@
+chrome 159.0.8154.6
+frames in 1 s: 48
+typical gap between frames: 16.7 ms
+stall ran from 302 ms to 502 ms
+gap of 66.7 ms between frames at 11 ms and 77 ms
+gap of 183.3 ms between frames at 311 ms and 494 ms

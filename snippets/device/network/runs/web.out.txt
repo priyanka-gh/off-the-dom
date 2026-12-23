@@ -1,0 +1,11 @@
+chrome 159.0.8154.6
+console: Access to fetch at 'http://127.0.0.1:8090/hello' from origin 'http://127.0.0.1:8091' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+console: Failed to load resource: net::ERR_FAILED
+navigator.onLine true, window.addEventListener function
+relative URL /hello: status 200, body relative ok (5 ms)
+no CORS headers: threw TypeError: Failed to fetch (6 ms)
+slow with AbortSignal.timeout(2000): threw TimeoutError: signal timed out (2005 ms)
+slow with AbortController, abort after 2 s: threw AbortError: signal is aborted without reason (2001 ms)
+console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+navigator.onLine false
+offline fetch: threw TypeError: Failed to fetch (3 ms)

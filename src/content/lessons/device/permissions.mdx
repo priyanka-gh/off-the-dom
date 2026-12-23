@@ -1,0 +1,152 @@
+---
+title: Permissions
+summary: "On the web the browser asks for you, and a 'no' can be asked again later. On Android, two refusals and the dialog stopped appearing: the third request answered 'denied' in about a second without asking. Revoking the permission from outside killed the running app. In Expo Go, the permission belongs to Expo Go."
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web, you call `navigator.geolocation.getCurrentPosition()` and the browser decides whether to ask. The prompt, the remembered answer and the settings page all belong to the browser. On a phone, the app asks the operating system, and the operating system has firmer rules about how often you may ask. This chapter walks one permission, location, through every state on Android 15, with `expo-location` 58.0.24.
+
+## Checking and asking
+
+The test app (`snippets/device/permissions/native/Permissions.tsx`) has three buttons. **check** calls `Location.getForegroundPermissionsAsync()`, which never shows anything. **request** calls `Location.requestForegroundPermissionsAsync()`, which may show the system dialog. **settings** calls `Linking.openSettings()`. Each answer is logged with three fields: `status` (`undetermined`, `granted` or `denied`), `granted`, and `canAskAgain`.
+
+`permissions.sh` taps the buttons and answers the dialog. The first request showed this:
+
+<Device
+  android="/shots/device/permissions/dialog-android.png"
+  ios="pending"
+  caption="The system dialog, which the app cannot style. It names Expo Go, not the project."
+/>
+
+Three answers and a choice of accuracy. The dialog is the operating system's, and the app cannot change its text or look. Notice the name: in Expo Go the app asking is Expo Go, so a permission granted once is granted to every project you open in it. A build of your own app asks under its own name.
+
+## Two refusals, then silence
+
+<Verdict side="native" command="sh permissions.sh   (first run)" outcome="output">
+```text
+[perm]    475 ms  check: status undetermined, granted false, canAskAgain true, accuracy none; PermissionsAndroid fine false
+[perm]  20665 ms  request: asking
+[perm]  20840 ms  AppState background
+[perm]  32842 ms  AppState active
+[perm]  32857 ms  request: status denied, granted false, canAskAgain true, accuracy none (answered after 12192 ms)
+[perm]  39278 ms  request: asking
+[perm]  50516 ms  request: status denied, granted false, canAskAgain false, accuracy none (answered after 11238 ms)
+[perm]  56863 ms  request: asking
+[perm]  57675 ms  request: status denied, granted false, canAskAgain false, accuracy none (answered after 812 ms)
+```
+</Verdict>
+
+Before any request, the status was `undetermined`. The script tapped "Don't allow" twice. After the first refusal, `canAskAgain` was still `true`. After the second it was `false`, and the third request showed no dialog at all: the screen still showed the app's own buttons, and the answer, `denied`, came back in 812 ms. The second run matched, with 1,017 ms for the silent refusal.
+
+From then on, only the user can change it, in the system settings. That is what `canAskAgain: false` is for: stop asking, and offer a button that opens settings.
+
+```tsx
+const p = await Location.getForegroundPermissionsAsync();
+if (p.granted) startTracking();
+else if (p.canAskAgain) showWhyThenRequest();
+else showOpenSettingsButton(); // Linking.openSettings()
+```
+
+Ask at the moment the feature is used, and say why first. With two chances on Android, an unexplained prompt on the first launch wastes one of them.
+
+<Says who="tab">In the browser I can just call getCurrentPosition again later.</Says>
+<Says who="phone">Here, two refusals and I stop showing the dialog. After that, the user has to go to Settings.</Says>
+
+The log shows something else: `AppState background` as the dialog appeared and `active` when it closed, every time. On Android, the permission dialog sends the app to the background. If you pause work or log users out in a background handler, the permission dialog will trigger it.
+
+## Settings, and coming back
+
+`Linking.openSettings()` opened Android's App info page, for Expo Go:
+
+<Device
+  android="/shots/device/permissions/settings-android.png"
+  ios="pending"
+  caption="Linking.openSettings() in Expo Go opens Expo Go's App info page."
+/>
+
+The user may change the permission there and come back, so check again when the app becomes active. The test app does that in an `AppState` listener, and the check ran as the script pressed back:
+
+```tsx
+useEffect(() => {
+  const sub = AppState.addEventListener('change', (s) => { if (s === 'active') check(); });
+  return () => sub.remove();
+}, []);
+```
+
+## Changed from outside
+
+The script then changed the permission with `adb shell pm grant` and `pm revoke` while the app was running, the same change a user makes in Settings.
+
+<Verdict side="native" command="sh permissions.sh   (two runs)" outcome="output">
+```text
+   script: pm grant while running, pid before 25240
+   pid after 25240
+[perm]  89242 ms  check: status granted, granted true, canAskAgain true, accuracy fine; PermissionsAndroid fine true
+   script: pm revoke while running, pid before 25240
+   pid after 25812
+```
+</Verdict>
+
+A grant left the process running, and the next check saw it. A revoke killed the process: its id changed, in both runs, and the app's screen was gone. The app got no event to react to; Android ended it. Your app has to cope with starting again cold, without what it had in memory, which the chapters on navigation state and storage prepare you for.
+
+In the first run, one check right after the grant said `denied` from `expo-location` while React Native's `PermissionsAndroid.check()` said granted. The second run showed `granted` in both. The difference was not explained, which is one more reason to check again on `active` rather than trust an earlier answer.
+
+## Only this time
+
+After a reset, the script answered "Only this time":
+
+<Verdict side="native" command="sh permissions.sh   (Only this time)" outcome="output">
+```text
+[perm]    479 ms  check: status denied, granted false, canAskAgain false, accuracy none; PermissionsAndroid fine false
+[perm]  21420 ms  request: status granted, granted true, canAskAgain true, accuracy fine (answered after 7563 ms)
+```
+</Verdict>
+
+The app sees a plain `granted`, the same as for "While using the app". Android's own record, from `adb shell dumpsys package`, listed the grant with a `ONE_TIME` flag. How soon Android takes such a grant back was not measured here, so do not assume a granted permission is still granted on the next launch: check.
+
+The first line shows a limit of `canAskAgain`. After the reset, it said `false` (in both runs), yet the request did show the dialog. Expo keeps its own record of which permissions it has asked for and which were blocked, in a file named `expo.modules.permissions.asked`, and updates it when you request. In `expo-modules-core`'s `PermissionsService.kt`:
+
+```kotlin
+private fun isBlocked(permission: String): Boolean =
+  mAskedPermissionsCache.getBoolean(blockedPermissionKey(permission), false)
+```
+
+So a `canAskAgain` read before any request can be out of date, for example after the user resets permissions in Settings. The request gave the current answer.
+
+<Aside title="Not covered here">
+<p>Only foreground location was tested. Background location, notifications and the camera have permissions of their own, not run here. iOS was not run.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A user tapped Don't allow twice. Your app calls requestForegroundPermissionsAsync() again. What happens on Android?"
+  options={[
+    { text: 'The dialog appears a third time.', why: 'It did not: the screen stayed on the app, and denied came back in about a second.' },
+    { text: 'No dialog; it resolves denied with canAskAgain false.', correct: true, why: 'Offer a button that opens settings with Linking.openSettings() instead.' },
+    { text: 'It throws.', why: 'It resolved normally, with status denied.' },
+  ]}
+/>
+
+<Quiz
+  question="While your app is running, the user revokes its location permission in Settings. What happened in the runs?"
+  options={[
+    { text: 'The app got an event and could stop tracking.', why: 'There is no such event. The process was killed.' },
+    { text: 'The process was killed, and the app starts again cold next time.', correct: true, why: 'The process id changed in both runs. Keep anything important in storage, not only in memory.' },
+    { text: 'Nothing until the next check.', why: 'That is what happened with a grant. A revoke ended the process.' },
+  ]}
+/>
+
+## What to take with you
+
+- Check with `get…PermissionsAsync()`, ask with `request…PermissionsAsync()`, and handle three states: granted, askable and blocked (`canAskAgain: false`).
+- On Android, two refusals block the dialog. Explain before you ask, and ask when the feature is used.
+- The dialog sends the app to the background, and revoking a permission kills the app.
+- Check again when `AppState` becomes `active`; the user may have changed things in Settings.
+- In Expo Go, permissions belong to Expo Go and its name is on the dialog.

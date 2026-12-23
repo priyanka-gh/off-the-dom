@@ -1,0 +1,263 @@
+---
+title: Flexbox, the only layout there is
+summary: Why a row you ported from the web turns into a column, why boxes refuse to shrink, and the four defaults that make React Native's flexbox different from the browser's.
+minutes: 16
+---
+
+import Compare from '../../../components/Compare.astro';
+import Layout from '../../../components/Layout.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+You already know flexbox. That is the good news and the trap. React Native uses the same property names, so code you port from the web looks right, and then lays out differently. This chapter takes five small layouts, measures each one in Chrome and in React Native's layout engine, and explains every difference.
+
+## The row that became a column
+
+Start with three boxes in a row. On the web you write a container with `display: flex` and three children. In React Native there is no `display: flex` to write, because every view already is one, so you drop it and keep the rest:
+
+<Compare webSays="a row" nativeSays="a column">
+<Fragment slot="web">
+```css
+.box { display: flex; width: 300px; }
+.box > div { width: 80px; height: 40px; }
+```
+</Fragment>
+<Fragment slot="native">
+```tsx
+<View style={{ width: 300 }}>
+  <View style={{ width: 80, height: 40 }} />
+  <View style={{ width: 80, height: 40 }} />
+  <View style={{ width: 80, height: 40 }} />
+</View>
+```
+</Fragment>
+</Compare>
+
+Here is where each one put the boxes. The web side was measured in Chrome. The native side was measured with Yoga, the layout engine React Native uses to place every view (more on how in a moment):
+
+<Layout
+  frame={{ w: 300, h: 120, label: 'the 300-wide container' }}
+  web={[
+    { label: 'a', x: 0, y: 0, w: 80, h: 40 },
+    { label: 'b', x: 80, y: 0, w: 80, h: 40 },
+    { label: 'c', x: 160, y: 0, w: 80, h: 40 },
+  ]}
+  native={[
+    { label: 'a', x: 0, y: 0, w: 80, h: 40 },
+    { label: 'b', x: 0, y: 40, w: 80, h: 40, look: 'sun' },
+    { label: 'c', x: 0, y: 80, w: 80, h: 40, look: 'sun' },
+  ]}
+  webNote="side by side"
+  nativeNote="stacked"
+/>
+
+Nothing is broken. React Native's `flexDirection` starts as `column`, where the browser's starts as `row`. If you want a row, you ask for one: `flexDirection: 'row'`.
+
+<Says who="tab">Every flex container I have ever written was a row. Why would the default be a column?</Says>
+<Says who="phone">Here every view is a flex container, including the ones you would have left as plain blocks on the web. With a column default, those still stack top to bottom, the way blocks do.</Says>
+
+## How these numbers were measured
+
+Every web number in this chapter comes from loading the layout into Chrome and reading each box back with `getBoundingClientRect`. That run used Chrome 159.0.8154.6 on the test machine, an Intel Mac.
+
+Every native number comes from Yoga, a layout engine written in C++ by Meta. React Native does not use the operating system's layout. It ships its own copy of Yoga inside the package, under `ReactCommon/yoga`, and asks it where every view goes. So the native side was measured by compiling that exact copy, from React Native 0.89.1, into a small program that builds each layout and prints the boxes. It is configured the way React Native's renderer configures it, which matters for one of the layouts below. The source and both scripts are in `snippets/basics/flexbox/`.
+
+<Aside title="Why not a phone?">
+<p>Yoga works out positions from the styles alone, so apart from rounding to the screen's pixel grid it gives the same numbers on every phone. A device would add a screenshot of the boxes, not a different answer. The values in this chapter are whole numbers, so rounding does not change them.</p>
+</Aside>
+
+Those defaults are written as plain field values in `ReactCommon/yoga/yoga/style/Style.h`. Here are the lines this chapter is about (trimmed, the rest of the list is not):
+
+```cpp
+FlexDirection flexDirection_ ... = FlexDirection::Column;
+PositionType positionType_ ... = PositionType::Relative;
+BoxSizing boxSizing_ ... = BoxSizing::BorderBox;
+```
+
+Three of the layouts in this chapter come down to one of those lines. The other two come down to how Yoga treats shrinking.
+
+## Every view is already flex
+
+On the web, `display` decides how an element lays out its children: block, inline, flex, grid and more. React Native only has flexbox, so `display` has almost nothing left to decide. The style type in React Native 0.89.1 allows three values:
+
+```ts
+display?: 'none' | 'flex' | 'contents',
+```
+
+There is no `block`, no `inline` and no `grid`. The type checker stops you if you try. This is the real output for a view styled with `display: 'grid'`:
+
+<Verdict side="native" command="tsc -p ." outcome="error">
+```text
+native/Grid.tsx(5,16): error TS2322: Type '{ display: "grid"; }' is not assignable to type '____ViewStyleProp_Internal | undefined'.
+  Types of property 'display' are incompatible.
+    Type '"grid"' is not assignable to type '"contents" | "flex" | "none" | undefined'.
+```
+</Verdict>
+
+The Yoga source in 0.89.1 does contain the start of grid support in C++, but React Native's styles do not expose it. Anything you would build with CSS grid, you build with rows and columns of flex views.
+
+## Nothing shrinks unless you ask
+
+Now put three boxes, each 150 wide, into a row only 300 wide. They cannot all fit. Chrome and React Native disagree completely about what happens next:
+
+<Layout
+  frame={{ w: 300, h: 40, label: 'the 300-wide row' }}
+  web={[
+    { label: 'a', x: 0, y: 0, w: 100, h: 40 },
+    { label: 'b', x: 100, y: 0, w: 100, h: 40 },
+    { label: 'c', x: 200, y: 0, w: 100, h: 40 },
+  ]}
+  native={[
+    { label: 'a', x: 0, y: 0, w: 150, h: 40 },
+    { label: 'b', x: 150, y: 0, w: 150, h: 40 },
+    { label: 'c', x: 300, y: 0, w: 150, h: 40, look: 'sun' },
+  ]}
+  webNote="all three squeezed to 100"
+  nativeNote="c starts where the row ends"
+/>
+
+In the browser every flex item has `flex-shrink: 1` unless you say otherwise. When the items do not fit, each one gives up width until they do. In React Native the default is `flexShrink: 0`. Boxes keep the width you gave them, and the third one is drawn entirely outside the row. On a phone that usually means it is cut off at the edge of the screen, or it pushes something else off.
+
+Yoga keeps both defaults side by side, which shows that the difference is deliberate:
+
+```cpp
+static constexpr float DefaultFlexShrink = 0.0f;
+static constexpr float WebDefaultFlexShrink = 1.0f;
+```
+
+The second one is only used when web defaults are switched on in Yoga's config. React Native's renderer sets up that config in `YogaLayoutableShadowNode.cpp` and never switches them on. The fix is to ask for shrinking where you want it:
+
+```tsx
+<View style={{ width: 150, height: 40, flexShrink: 1 }} />
+```
+
+With that added to each box, the measurement matches Chrome exactly:
+
+<Verdict side="tool" command="node to-lines.mjs | ./rn-yoga" outcome="output">
+```text
+== shrink-fixed: The same row, with flexShrink: 1 added to each box on the native side
+native (react-native's yoga, errata all)
+  a      x=   0 y=   0 w= 100 h=  40
+  b      x= 100 y=   0 w= 100 h=  40
+  c      x= 200 y=   0 w= 100 h=  40
+```
+</Verdict>
+
+## flex: 1 means something else
+
+`flex: 1` is the most common style in any React Native app, and it is not the CSS shorthand. In CSS, `flex: 1` sets three things: grow 1, shrink 1, basis 0. In React Native it is a single number that Yoga reads in its own way. Here is how Yoga works out the grow and shrink values, from `ReactCommon/yoga/yoga/node/Node.cpp` (trimmed to the branches that matter here):
+
+```cpp
+float Node::resolveFlexGrow() const {
+  if (style_.flexGrow().isDefined()) return style_.flexGrow().unwrap();
+  if (style_.flex().isDefined() && style_.flex().unwrap() > 0.0f)
+    return style_.flex().unwrap();
+  return Style::DefaultFlexGrow;
+}
+
+float Node::resolveFlexShrink() const {
+  if (style_.flexShrink().isDefined()) return style_.flexShrink().unwrap();
+  if (!config_->useWebDefaults() && style_.flex().isDefined() &&
+      style_.flex().unwrap() < 0.0f)
+    return -style_.flex().unwrap();
+  return config_->useWebDefaults() ? Style::WebDefaultFlexShrink
+                                   : Style::DefaultFlexShrink;
+}
+```
+
+Read it as plain rules. A positive `flex` becomes the grow factor, and (from a third function, `processFlexBasis`) the basis becomes 0. A positive `flex` does not make the view shrink. A negative `flex` is the only way `flex` alone sets shrinking.
+
+The difference shows up as soon as something inside a `flex: 1` area is wider than the area. Take a 100-wide sidebar and a `flex: 1` main area in a 300-wide row, and put something 400 wide inside the main area:
+
+<Layout
+  frame={{ w: 300, h: 40, label: 'the 300-wide row' }}
+  web={[
+    { label: 'side', x: 0, y: 0, w: 0, h: 40 },
+    { label: 'main', x: 0, y: 0, w: 400, h: 40, look: 'sun' },
+    { label: 'wide', x: 0, y: 0, w: 400, h: 40, look: 'outline' },
+  ]}
+  native={[
+    { label: 'side', x: 0, y: 0, w: 100, h: 40 },
+    { label: 'main', x: 100, y: 0, w: 200, h: 40 },
+    { label: 'wide', x: 100, y: 0, w: 400, h: 40, look: 'outline' },
+  ]}
+  webNote="the sidebar collapsed to nothing"
+  nativeNote="main kept its 200, the content spilled out"
+/>
+
+The browser result surprises most web developers too. A flex item in CSS will not shrink below the width of its content (its minimum size is `auto`). So the main area insists on 400, and the sidebar, which can shrink because `flex-shrink` is 1, is squeezed to zero.
+
+React Native skips that content minimum, and it does so on purpose. Yoga keeps a list of "errata": places where its older behaviour differs from the CSS specification, each one kept behind a switch so existing apps do not change layout overnight. One of them is called `MinSizeUndefinedInsteadOfAuto`, which is exactly this case. React Native's renderer turns every erratum on (`YGErrataAll`), so the main area gets the 200 left over and the 400-wide child hangs out past it.
+
+<Aside title="There is a switch, for now experimental">
+<p>React Native 0.89.1 exports an <code>experimental_LayoutConformance</code> component that turns most errata off for everything inside it. Its own source notes that even its strict mode keeps this particular erratum on by default, behind a feature flag. Treat the behaviour in this section as the one your app has.</p>
+</Aside>
+
+<Says who="tab">So on the web I fix this with min-width: 0 on the main area. What is the fix here?</Says>
+<Says who="phone">There is nothing to undo, the sidebar is already safe. Decide what the wide content should do instead: wrap it, scroll it, or give it a width that fits.</Says>
+
+## Width means the whole box
+
+A card with `width: 100`, 20 of padding and a 2-wide border:
+
+<Layout
+  frame={{ w: 100, h: 44, label: 'width: 100' }}
+  web={[{ label: 'card', x: 0, y: 0, w: 144, h: 44 }]}
+  native={[{ label: 'card', x: 0, y: 0, w: 100, h: 44 }]}
+  webNote="100 + 2 × 20 + 2 × 2 = 144"
+  nativeNote="padding and border fit inside the 100"
+/>
+
+The browser's default `box-sizing` is `content-box`: the width you write is the content area only, and padding and border are added outside it. React Native's default is `border-box`, the last of the three lines from `Style.h` above. If your web project already sets `box-sizing: border-box` everywhere (many CSS resets do), React Native matches what you are used to. If it does not, every padded box you port gets narrower.
+
+## Absolute is relative to the parent
+
+The last layout is a 20 by 20 badge with `position: absolute; top: 0; left: 0`, inside a wrapper that sits 50 from the left and 30 from the top. The wrapper has no `position` set.
+
+<Layout
+  frame={{ w: 300, h: 140, label: 'the screen (top-left corner)' }}
+  web={[
+    { label: 'wrap', x: 50, y: 30, w: 200, h: 100, look: 'outline' },
+    { label: 'badge', x: 0, y: 0, w: 20, h: 20, look: 'sun' },
+  ]}
+  native={[
+    { label: 'wrap', x: 50, y: 30, w: 200, h: 100, look: 'outline' },
+    { label: 'badge', x: 50, y: 30, w: 20, h: 20, look: 'sun' },
+  ]}
+  webNote="badge at the page corner"
+  nativeNote="badge at the wrapper's corner"
+/>
+
+On the web an absolute element is placed against its nearest positioned ancestor. The wrapper has the default `position: static`, so it does not count, and the badge lands at the corner of the page. In React Native every view starts as `position: 'relative'`, so the nearest ancestor is the parent. That is usually what you meant on the web too. It also means that to place something against the whole screen, such as a toast, you render it high up the tree, not inside the card that triggered it.
+
+React Native 0.89.1 does accept `position: 'static'` (it is in the style type), so you can opt a view out. It is just never the default.
+
+## Check yourself
+
+<Quiz
+  question="You port a web toolbar: a container with <code>display: flex</code> and four buttons. On the phone the buttons are stacked. What do you change?"
+  options={[
+    { text: 'Add <code>display: \'flex\'</code> back to the container.', why: 'It is already flex. That is the default for every view, so adding it changes nothing.' },
+    { text: 'Add <code>flexDirection: \'row\'</code> to the container.', correct: true, why: 'The container was flex all along. Its direction defaults to <code>column</code>, so a row has to be asked for.' },
+    { text: 'Give each button <code>flex: 1</code>.', why: 'That shares out the space along the main axis, which is still vertical. The buttons would stay stacked.' },
+  ]}
+/>
+
+<Quiz
+  question="Three tags in a row overflow the screen on a narrow phone. On the web they shrank to fit. Why the difference?"
+  options={[
+    { text: 'Phones measure width in a different unit.', why: 'Units are not the issue. The same widths were used on both sides of the measurement in this chapter.' },
+    { text: 'React Native items default to <code>flexShrink: 0</code>.', correct: true, why: 'The browser gives every item <code>flex-shrink: 1</code>. Yoga gives 0, so nothing gives up width unless you set <code>flexShrink</code>.' },
+    { text: 'The tags need <code>flex: 1</code> to shrink.', why: 'A positive <code>flex</code> sets the grow factor and a basis of 0. It does not set shrink, as the Yoga source in this chapter shows.' },
+  ]}
+/>
+
+## What to take with you
+
+- Every view is a flex container, and its direction starts as `column`. Rows are something you ask for.
+- Items do not shrink by default (`flexShrink: 0`). Overflowing rows usually need `flexShrink: 1` on the items.
+- `flex: 1` sets grow and a zero basis, not shrink. And React Native skips the CSS content minimum, so wide content spills out of a `flex: 1` area instead of squeezing its neighbours.
+- Widths include padding and border (`border-box`), and absolute positioning is always against the parent.
+- When a layout surprises you, measure it rather than guess. The scripts in `snippets/basics/flexbox/` run Chrome and React Native's own Yoga on the same layout.

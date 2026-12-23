@@ -1,0 +1,146 @@
+---
+title: fetch, offline and flaky networks
+summary: "fetch is there, but in Expo SDK 58 it is not React Native's and not the browser's: errors and aborts arrive with different names. There is no origin, so CORS does not apply and relative URLs fail. Cookies were kept across a restart. Offline, navigator.onLine does not exist, and NetInfo is how you find out."
+minutes: 12
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+Your data-fetching code will mostly run unchanged on a phone. `fetch` exists, `await res.json()` works, and a 500 resolves with `ok: false` as it does in the browser. The differences are at the edges, in exactly the code that handles failure: error names, aborts, timeouts and going offline. This chapter runs the same requests in Chrome and on the Android emulator against a small local API, `snippets/device/network/server.mjs`, which deliberately sends no CORS headers.
+
+## Which fetch?
+
+The first surprise came from the error messages. React Native's own `fetch` is the `whatwg-fetch` polyfill built on its `XMLHttpRequest`, and its errors are `TypeError: Network request failed`. But the app logged errors like `Error: fetch failed: java.net.ConnectException: …`. Expo replaces the global. In `expo` 58.1.4, `src/winter/runtime.native.ts`:
+
+```ts
+const useRnFetch =
+  process.env.EXPO_PUBLIC_USE_RN_FETCH === '1' || process.env.EXPO_PUBLIC_USE_RN_FETCH === 'true';
+
+if (!useRnFetch) {
+  // ...
+  install('fetch', () => require('./fetch').fetch);
+}
+```
+
+So in an Expo SDK 58 app, `fetch` is `expo/fetch`, a native implementation. `network.sh` was run twice: once as is, and once with `EXPO_PUBLIC_USE_RN_FETCH=1` to get React Native's polyfill back. Chrome ran the same cases.
+
+<Verdict side="native" command="sh network.sh   (expo/fetch)" outcome="output">
+```text
+[net]    353 ms  globals: fetch function, XMLHttpRequest function, AbortController function, AbortSignal.timeout function, WebSocket function, navigator.onLine undefined, window.addEventListener undefined
+[net]    538 ms  relative URL /hello: threw Error: fetch failed: Call to function 'NativeRequest.start' has been rejected.
+[net]    625 ms  no CORS headers: status 200, body {"hello":"world"} (86 ms)
+[net]    639 ms  server error 500: resolved, ok false, status 500 (11 ms)
+[net]   2813 ms  slow with AbortSignal.timeout(2000): threw Error: fetch failed: Fetch request has been canceled (2025 ms)
+[net]   4825 ms  slow with AbortController, abort after 2 s: threw Error: fetch failed: Fetch request has been canceled (2011 ms)
+[net]  34860 ms  slow 30 s, no timeout: finally (30034 ms)
+```
+</Verdict>
+
+<Verdict side="web" command="node ../device/network/web.mjs" outcome="output">
+```text
+console: Access to fetch at 'http://127.0.0.1:8090/hello' from origin 'http://127.0.0.1:8091' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+navigator.onLine true, window.addEventListener function
+relative URL /hello: status 200, body relative ok (5 ms)
+no CORS headers: threw TypeError: Failed to fetch (6 ms)
+slow with AbortSignal.timeout(2000): threw TimeoutError: signal timed out (2005 ms)
+slow with AbortController, abort after 2 s: threw AbortError: signal is aborted without reason (2001 ms)
+```
+</Verdict>
+
+| What happened | Chrome 159 | expo/fetch (the default) | React Native's fetch |
+|---|---|---|---|
+| Relative URL `/hello` | resolved against the page | `Error: fetch failed: Call to function 'NativeRequest.start' has been rejected.` | `TypeError: Network request failed` |
+| API without CORS headers | `TypeError: Failed to fetch` | 200, body read | 200, body read |
+| `AbortSignal.timeout(2000)` | `TimeoutError` | `Error: fetch failed: Fetch request has been canceled` | `AbortError: Aborted` |
+| `controller.abort()` | `AbortError` | the same `Error` | `AbortError: Aborted` |
+| Server answers after 30 s | not run | waited, 30,034 ms | waited, 30,033 ms |
+| Offline | `TypeError: Failed to fetch` | `Error: fetch failed: java.net.ConnectException: …` | `TypeError: Network request failed` |
+
+The practical consequence is in your error handling. The common web check `if (e.name === 'AbortError')` did not match an abort under `expo/fetch`: the error's name was plain `Error`. Ask the signal instead, which works in all three:
+
+```ts
+try {
+  return await fetch(url, { signal });
+} catch (e) {
+  if (signal.aborted) return null; // we cancelled it: not a failure
+  throw e;
+}
+```
+
+And neither fetch on the phone gave up on its own: the 30-second request was answered after 30 seconds. If you want a timeout, add one with `AbortSignal.timeout()` or an `AbortController`.
+
+## No origin, so no CORS
+
+A page has an origin: the scheme, host and port it was loaded from. A relative URL resolves against it, and CORS decides which other origins the page may read from. An app has no origin. Relative URLs fail, so put your API's base URL in config. And CORS does not apply: the API with no CORS headers, which Chrome refused to read, answered the phone with status 200 in both runs.
+
+Note what CORS actually did in Chrome. The server's log shows the blocked `GET /hello` arrived anyway; Chrome only stopped the page reading the answer. CORS protects users' browsers, not your server. Your server was always reachable by anything that is not a browser, and your app is one of those things.
+
+<Says who="tab">My API works in the app before I have configured CORS for it?</Says>
+<Says who="phone">Yes. CORS is a browser rule. You only need it for the web build.</Says>
+
+## Cookies
+
+On the web, cookies belong to the browser. On the phone they belong to the app's native HTTP client, and it behaved much like a browser:
+
+<Verdict side="native" command="sh network.sh" outcome="output">
+```text
+[net]    759 ms  cookie on next request: session=abc (42 ms)
+[net]    788 ms  cookie with credentials omit: (none) (28 ms)
+```
+</Verdict>
+
+The `Set-Cookie` from `/setcookie` was sent back on the next request without any code, and `credentials: 'omit'` left it off. The cookie also outlived the process. In the second run, after Expo Go had been force-stopped and started again, the very first request already carried `session=abc`, before that run had set anything. If your app logs users in with a cookie, logging out has to clear it.
+
+## Offline
+
+`navigator.onLine` was `undefined` and there is no `window` to listen on for `online` and `offline` events. The usual replacement is `@react-native-community/netinfo` (12.0.1 here). The script turned on airplane mode with `adb shell cmd connectivity airplane-mode enable`, tapped a button, and turned it off again. Logs were read from logcat, because the connection to Metro goes down with the network.
+
+<Verdict side="native" command="sh network.sh   (airplane mode on, then off)" outcome="output">
+```text
+[net]  38177 ms  NetInfo event: isConnected true, isInternetReachable false, type wifi
+[net]  38178 ms  NetInfo event: isConnected false, isInternetReachable false, type none
+[net]  48300 ms  offline test: NetInfo.fetch() isConnected false, isInternetReachable false, type none; navigator.onLine undefined
+[net]  48321 ms  offline fetch: threw Error: fetch failed: java.net.ConnectException: Failed to connect to /10.0.2.2:8090 (20 ms)
+[net]  48329 ms  offline fetch to a public host: threw Error: fetch failed: java.net.UnknownHostException: Unable to resolve host "example.com": No address associated with hostname (8 ms)
+[net]  51309 ms  NetInfo event: isConnected true, isInternetReachable false, type cellular
+[net]  51642 ms  NetInfo event: isConnected true, isInternetReachable true, type cellular
+[net]  54503 ms  NetInfo event: isConnected true, isInternetReachable true, type wifi
+```
+</Verdict>
+
+NetInfo reported the change as it happened, as a series of events: first that the internet was unreachable, then the disconnection. Coming back, cellular returned before Wi-Fi, and `isInternetReachable` stayed `false` for a moment after `isConnected` was already `true`. Show an offline banner from `isConnected === false`, and do not treat `isInternetReachable: false` for a few hundred milliseconds as a disaster. Offline requests failed fast, in 20 and 8 ms, so there was no hang to wait out. A weak signal, rather than none, was not simulated; that is where your own timeout earns its keep.
+
+<Aside title="Not run here">
+<p>Slow and lossy networks were not simulated. Expo Go allowed plain <code>http://</code> to the development machine; a release build has its own network security settings, so check any <code>http://</code> URLs in one before you ship. iOS was not run.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="Your web code ignores cancelled requests with <code>if (e.name === 'AbortError') return;</code>. In an Expo SDK 58 app, what happened on abort?"
+  options={[
+    { text: 'The same AbortError as in the browser.', why: 'That was React Native\'s own fetch. Under expo/fetch, the default, the error was a plain Error.' },
+    { text: 'A plain Error, "fetch failed: Fetch request has been canceled", so the check did not match.', correct: true, why: 'Check signal.aborted instead: it works with every fetch.' },
+    { text: 'Nothing: aborting is not supported.', why: 'Both AbortController and AbortSignal.timeout cancelled the request after 2 seconds.' },
+  ]}
+/>
+
+<Quiz
+  question="Your API sends no CORS headers. The web build cannot read from it. What does the phone do?"
+  options={[
+    { text: 'It is blocked too: CORS is part of fetch.', why: 'The phone read the body with status 200, under both fetch implementations.' },
+    { text: 'It reads the response: an app has no origin, and CORS is a browser rule.', correct: true, why: 'And in Chrome, the blocked request still reached the server. CORS never protected the server.' },
+    { text: 'It works only with credentials: \'include\'.', why: 'The run used no credentials option and read the response.' },
+  ]}
+/>
+
+## What to take with you
+
+- In Expo SDK 58, the global `fetch` is `expo/fetch`. Its errors are plain `Error`s whose messages start with "fetch failed", and aborts are not `AbortError`s. Check `signal.aborted`, not `e.name`.
+- No request timed out by itself in 30 seconds. Add your own timeout.
+- There is no origin: no relative URLs, and no CORS.
+- The native HTTP client kept cookies, even across a restart.
+- `navigator.onLine` does not exist. Use NetInfo; it reported going offline and coming back as it happened.

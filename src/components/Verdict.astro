@@ -1,0 +1,72 @@
+---
+// What a tool, a browser or a device actually printed. The slot holds a ```text fence.
+// side: "web" for anything run in a browser, "native" for React Native and its
+// tooling, "tool" for anything else (a Node script, a measurement).
+interface Props {
+  side: 'web' | 'native' | 'tool';
+  command: string;
+  outcome: 'works' | 'error' | 'warning' | 'output';
+}
+const { side, command, outcome } = Astro.props;
+const label = { works: 'works!', error: 'error', warning: 'warning', output: 'prints' }[outcome];
+---
+
+<figure class:list={['verdict', side, outcome]}>
+  <figcaption>
+    <code>$ {command}</code>
+    <span class="hand">{label}</span>
+  </figcaption>
+  <slot />
+</figure>
+
+<style>
+  .verdict {
+    margin-inline: 0;
+    border-radius: 14px;
+    background: var(--wash);
+    border-left: 6px solid var(--tone);
+    overflow: hidden;
+  }
+  .web {
+    --tone: var(--web);
+  }
+  .native {
+    --tone: var(--nat);
+  }
+  .tool {
+    --tone: var(--ghost);
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.3rem 1rem;
+    padding: 0.7rem 1.1rem 0;
+  }
+  figcaption code {
+    background: none;
+    padding: 0;
+    font-size: 0.88rem;
+    color: var(--soft);
+  }
+  .hand {
+    font-size: 1rem;
+    color: var(--soft);
+    transform: rotate(-2deg);
+  }
+  .error .hand,
+  .warning .hand {
+    color: var(--warn);
+  }
+  .works .hand {
+    color: var(--leaf);
+  }
+  .verdict :global(pre.astro-code) {
+    border-radius: 0;
+    background: none !important;
+    padding: 0.6rem 1.1rem 1rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+</style>

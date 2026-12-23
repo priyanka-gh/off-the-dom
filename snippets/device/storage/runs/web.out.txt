@@ -1,0 +1,4 @@
+chrome 159.0.8154.6
+getItem returns object for a missing key (null)
+setItem with a number: stored "42"
+100 localStorage.setItem: 0.9 ms

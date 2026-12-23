@@ -1,0 +1,103 @@
+---
+title: Why .map() breaks on a phone
+summary: The same rows, rendered with .map() in a ScrollView, measured at 100 to 10,000 items. Time to first frame and memory grow with every row, until the phone gives up. The same 10,000 rows in a FlatList draw in half a second.
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web, `items.map(item => <Row />)` is how lists are written, and a few thousand rows are usually fine: the browser is good at holding many elements. The previous chapter found that a `ScrollView` renders every child it is given. This chapter measures what that costs, by rendering the same list at five sizes and timing each one.
+
+## The experiment
+
+Every row is a `View` holding two `Text`s, a title and a line of detail, which is about as simple as a real row gets:
+
+```tsx
+<ScrollView style={{ flex: 1 }}>
+  {rows.map((r) => (
+    <View key={r.id} style={{ padding: 14, borderBottomWidth: 1, borderColor: '#eee' }}>
+      <Text style={{ fontWeight: 'bold' }}>{r.title}</Text>
+      <Text>{r.body}</Text>
+    </View>
+  ))}
+</ScrollView>
+```
+
+The screen (`snippets/lists/why-map-breaks/native/MapRows.tsx.template`) notes the time when `App` first renders. It logs how long until React committed the tree (the first `useEffect`), and how long until the frame after that (two `requestAnimationFrame`s later). It also logs the size of the JavaScript heap, from Hermes. After each run, `measure.sh` read the whole app's memory from Android with `adb shell dumpsys meminfo` (PSS, the app's share of physical memory).
+
+The runs were made in Expo Go (Expo SDK 58, React Native 0.88.2), in a development build, on an Android 15 emulator with 2 GB of memory and software rendering, on an Intel Mac. All of that makes every number slower than a release build on a real phone. Read the numbers against each other, not as what your users will see.
+
+## What it cost
+
+<Verdict side="native" command="sh measure.sh" outcome="output">
+```text
+N=0 committed after 156 ms, next frame after 244 ms, JS heap 12.0 MB, app memory (PSS) 203 MB
+N=100 committed after 525 ms, next frame after 809 ms, JS heap 12.0 MB, app memory (PSS) 212 MB
+N=1000 committed after 2750 ms, next frame after 4876 ms, JS heap 20.0 MB, app memory (PSS) 296 MB
+N=3000 committed after 6894 ms, next frame after 23206 ms, JS heap 32.0 MB, app memory (PSS) 464 MB
+N=10000 committed after 22340 ms, next frame after 132883 ms, JS heap 80.0 MB
+```
+</Verdict>
+
+| Rows | First frame | App memory | Above the empty screen |
+|---|---|---|---|
+| 0 | 0.2 s | 203 MB | |
+| 100 | 0.8 s | 212 MB | +9 MB |
+| 1,000 | 4.9 s | 296 MB | +93 MB |
+| 3,000 | 23.2 s | 464 MB | +261 MB |
+| 10,000 | 132.9 s | 1,050 MB, before the first frame | +847 MB |
+
+At 100 rows nothing is wrong. At 1,000, a list a web developer would not think twice about, the screen took almost five seconds to appear. At 3,000 it took 23 seconds. At 10,000 the app sat on a blank screen for over two minutes, and while it did, Android reported it using 1,050 MB, more than half of the emulator's 2 GB. About twenty minutes after that frame, the emulator's whole Android system restarted, taking Expo Go with it. The log shows the system struggling under load, but not one clear cause, so read that last part as "the phone ran out of room", not as a diagnosis.
+
+Each of those 10,000 rows is not one element but three native views (a `View` and two `Text`s), each with a JavaScript object behind it, a node in the layout engine, and a native object on the UI side. All of them are created before the first frame, whether the row is on screen or 9,985 rows below it.
+
+<Says who="tab">My browser renders a few thousand divs without blinking.</Says>
+<Says who="phone">Your browser is built to hold a huge document, and only paints the part in view. I make a real native view for every row you hand me, and I make them all before I show anything.</Says>
+
+## The same rows in a FlatList
+
+`FlatList` takes the data and a function that renders one item, instead of the rendered items. That lets it render only the rows near the screen and add more as you scroll. Here are the same rows, with default settings (`native/FlatRows.tsx.template`). Each row counted itself when it mounted:
+
+<Verdict side="native" command="sh run.sh FlatRows.tsx   # N = 1000, then 10000" outcome="output">
+```text
+FlatList N=1000 committed after 281 ms, next frame after 506 ms, JS heap 12.0 MB FlatList N=1000 rows mounted after 3 s: 148 app memory (PSS) 221 MB
+FlatList N=10000 committed after 269 ms, next frame after 521 ms, JS heap 12.0 MB FlatList N=10000 rows mounted after 3 s: 148 app memory (PSS) 220 MB
+```
+</Verdict>
+
+10,000 rows drew in 0.5 seconds, the same as 1,000, using 220 MB of memory instead of over a gigabyte. Three seconds in, 148 rows had mounted, in both cases. The cost no longer depends on the length of the list, only on how much of it is near the screen. How `FlatList` decides what "near" means, and what it costs you in return, is the next chapter.
+
+## Keys still matter
+
+One habit carries over unchanged. Without a `key`, React Native's React reports the same error as React DOM:
+
+<Verdict side="native" command="npx expo start --android   # NoKey.tsx" outcome="error">
+```text
+ ERROR  Each child in a list should have a unique "key" prop.
+Check the render method of `ScrollView`. It was passed a child from App. See https://react.dev/link/warning-keys for more information.
+```
+</Verdict>
+
+The rows still drew. Keys do the same job here as on the web, telling React which item is which between renders. `FlatList` asks for them through `keyExtractor`, or reads a `key` property on each item.
+
+## Check yourself
+
+<Quiz
+  question="A contacts screen renders 2,000 contacts with <code>contacts.map()</code> inside a <code>ScrollView</code>. Testers say it takes seconds to open. What would you change first?"
+  options={[
+    { text: 'Wrap each contact row in <code>React.memo</code>.', why: 'Memo saves re-renders. The cost here is the first render, which creates native views for all 2,000 rows before the first frame.' },
+    { text: 'Render the contacts with a <code>FlatList</code>.', correct: true, why: 'A FlatList renders the rows near the screen. In the runs, its first frame came after 0.5 s at both 1,000 and 10,000 rows, where the ScrollView took 4.9 s at 1,000.' },
+    { text: 'Nothing: the slowness is the development build.', why: 'A development build is slower, but every row still costs native views and memory. The growth with the number of rows is the problem.' },
+  ]}
+/>
+
+## What to take with you
+
+- `.map()` inside a `ScrollView` creates native views for every row before the first frame.
+- The cost grows with the list. In these runs, 1,000 simple rows took 4.9 s to appear and 10,000 took over two minutes and a gigabyte.
+- A `FlatList` renders only what is near the screen. The same 10,000 rows appeared in 0.5 s.
+- Keys work the same as on the web. A missing one gives the same error.
+- Use `.map()` for short, fixed content. Use a list component for data.

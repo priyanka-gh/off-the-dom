@@ -1,0 +1,132 @@
+---
+title: FlashList and recycling
+summary: FlashList keeps about 20 row components for 10,000 rows and hands them new items as you scroll. Measured on a phone, that also hands a row's useState to a row nobody touched. What useRecyclingState fixes, and what it does not.
+minutes: 12
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+`FlatList` saves work by unmounting rows that scroll away and mounting new ones as they arrive. FlashList, from Shopify, goes one step further: it does not unmount a row that scrolls away. It keeps the component and gives it a different item to show. This is recycling, the way native list views on iOS and Android have always worked, and it changes what a row component can assume about itself.
+
+## The same list, a different engine
+
+FlashList is not part of React Native. It is a package (`@shopify/flash-list`, version 2.3.3 here, installed with `npx expo install`), with almost the same props as `FlatList`:
+
+```tsx
+import { FlashList } from '@shopify/flash-list';
+
+<FlashList
+  data={rows}
+  keyExtractor={(row) => row.id}
+  renderItem={({ item }) => <Row id={item.id} title={item.title} />}
+/>
+```
+
+The test screen (`snippets/lists/flashlist/native/FlashDemo.tsx`) is the FlatList chapter's screen moved over: 10,000 rows of 64 points, each counting itself when it mounts, and each counting every time it is given a different item than the one it mounted with. It ran in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator, driven by `gestures.sh`, which taps with `adb` and reads the rows on screen from the accessibility tree.
+
+<Verdict side="native" command="sh gestures.sh" outcome="output">
+```text
+first frame: 21 rows mounted
+after 3 s: 21 rows mounted
+report: 22 row components mounted, 30 times a mounted row was given a different item
+```
+</Verdict>
+
+FlatList had 140 rows mounted three seconds in. FlashList had 21, about what fits on the screen plus a few, and it stayed there. After four long swipes down to row 44, it had created one more row component in total, and the existing ones had been handed different items 30 times. That is recycling, counted.
+
+## A row's state moves to another row
+
+Each row has a star kept in plain `useState`, exactly as you would write it with FlatList. The script tapped row 1's star, then swiped down, listing after each swipe which rows on screen showed a star:
+
+<Verdict side="native" command="sh gestures.sh   # run 1" outcome="output">
+```text
+## after tapping row 1's star and heart
+   visible rows 1 to 13; on: star-1-on heart-1-on
+## after swipe 1
+   visible rows 7 to 21; on:
+## after swipe 2
+   visible rows 14 to 28; on: star-22-on
+## after swipe 3
+   visible rows 22 to 36; on: star-22-on
+## after swipe 4
+   visible rows 31 to 44; on: star-44-on
+## back at the top
+   visible rows 1 to 13; on:
+```
+</Verdict>
+
+Nobody tapped row 22 or row 44, and both showed a star. The component that held row 1's starred state was handed row 22, then row 44, and its state went with it. Back at the top, row 1 had no star.
+
+<Device
+  android="/shots/lists/flashlist/leaked-star-android.png"
+  ios="pending"
+  caption="After four swipes down: row 44 shows a star. Only row 1's star was ever tapped."
+/>
+
+A second run, from a fresh start, did the same thing differently:
+
+<Verdict side="native" command="sh gestures.sh   # run 2" outcome="output">
+```text
+## after swipe 2
+   visible rows 13 to 27; on: star-23-on
+## after swipe 3
+   visible rows 20 to 34; on: star-23-on
+## after swipe 4
+   visible rows 28 to 42; on:
+## back at the top
+   visible rows 1 to 13; on: star-1-on
+report: 22 row components mounted, 27 times a mounted row was given a different item
+```
+</Verdict>
+
+This time the star showed up on row 23, and came back to row 1 at the end, because the component holding it happened to be given row 1 again. Which row your state lands on depends on how the user scrolled. In a real app that is a "liked" heart on a post the user never liked, an expanded row nobody expanded, or a half-typed reply under the wrong message.
+
+<Says who="tab">With FlatList the row forgot its state. Now it remembers it in the wrong place?</Says>
+<Says who="phone">The row is the same component the whole time. Only the item changes. Any state you keep inside it belongs to the component, so it goes wherever the component goes.</Says>
+
+## useRecyclingState resets, it does not remember
+
+Each row also has a heart, kept with FlashList's own hook instead of `useState`:
+
+```tsx
+const [hearted, setHearted] = useRecyclingState(false, [id]);
+```
+
+Its documentation in the package says it is "similar to useState, but automatically resets the state when specified dependencies change", which is meant for rows that are recycled. With `[id]` as the dependency, the heart resets whenever the row is given a different item. In both runs, row 1's heart never appeared on another row, which fixes the leak. But in both runs it was also gone when the list came back to row 1: resetting is all the hook does. The state of the component is still not the state of the item.
+
+So the rule is the same as the FlatList chapter's, and stricter: anything the user can change about an item lives outside the row, keyed by the item's id. Use `useRecyclingState` only for state that is fine to lose, such as whether a row's animation has played, to stop it from leaking into the next item.
+
+<Aside title="Not measured here">
+<p>FlashList's README promises smoother scrolling and less memory than FlatList. On this emulator, FlatList showed no blank rows in the fast fling of the previous chapter either, and FlashList's first-frame time was not measured. A fair speed comparison needs a release build on a real phone, which this course has not run yet, so this chapter makes no speed claim. What it measured is the difference in behaviour: 22 components reused, against 140 mounted and unmounted.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A FlashList feed shows posts with a Like button. The liked flag is <code>useState</code> inside the post component. What can users see?"
+  options={[
+    { text: 'Likes disappear when they scroll away and back, as with FlatList.', why: 'That can happen, but it is not the whole story. In both runs here the state also appeared on other rows.' },
+    { text: 'Posts they never liked showing as liked, and liked posts showing as not liked.', correct: true, why: 'Recycled components keep their state and get a new item. In the runs, a star tapped on row 1 showed up on rows 22, 23 and 44.' },
+    { text: 'Nothing unusual: FlashList resets state when it recycles a row.', why: 'It does not reset <code>useState</code>. That is what <code>useRecyclingState</code> is for, and it only resets.' },
+  ]}
+/>
+
+<Quiz
+  question="You switch the Like flag to <code>useRecyclingState(false, [post.id])</code>. What changes?"
+  options={[
+    { text: 'Likes now stay with the right post as the user scrolls.', why: 'It stops the leak, but it does not remember. Row 1\'s heart was gone when the list came back to it, in both runs.' },
+    { text: 'Likes no longer appear on other posts, but they are lost when a post is recycled.', correct: true, why: 'The hook resets the state when the id changes. Keep likes outside the row, keyed by post id, so they survive.' },
+    { text: 'Nothing: the hook behaves like useState.', why: 'It resets when its dependencies change. In both runs, the heart never appeared on another row.' },
+  ]}
+/>
+
+## What to take with you
+
+- FlashList reuses row components. Here 22 components showed 44 rows, given new items 30 times.
+- `useState` inside a recycled row goes with the component, onto whatever item it shows next. In these runs a star tapped once appeared on rows the user never touched.
+- `useRecyclingState(initial, [id])` resets state when the item changes. It prevents the leak but does not preserve anything.
+- Keep anything the user changes outside the row, keyed by id. That works the same in FlatList and FlashList.

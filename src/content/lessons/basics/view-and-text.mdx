@@ -1,0 +1,193 @@
+---
+title: View, Text and no DOM
+summary: Why a word placed straight inside a View never reaches the screen, what View and Text really are, and which of your web habits (cascading colour, clicks) quietly stop working.
+minutes: 14
+---
+
+import Compare from '../../../components/Compare.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+Most React developers meet React Native through one small mistake. You write the component the way you would on the web, swapping `div` for `View`, and the word you put inside it never appears. This chapter starts from that blank screen and works out what is underneath it.
+
+## The word that never appears
+
+Here is the smallest possible screen, on both platforms:
+
+<Compare webSays="shows Hello" nativeSays="shows nothing">
+<Fragment slot="web">
+```tsx
+export default function App() {
+  return <div style={{ padding: 40 }}>Hello</div>;
+}
+```
+</Fragment>
+<Fragment slot="native">
+```tsx
+import { View } from 'react-native';
+
+export default function App() {
+  return <View style={{ padding: 40 }}>Hello</View>;
+}
+```
+</Fragment>
+</Compare>
+
+The React Native version type-checks without complaint. Then you run it. These runs were made on the test machine, in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator. This is what the phone showed, and what the development server (Metro) printed:
+
+<Device
+  android="/shots/basics/view-and-text/bare-text-android.png"
+  ios="pending"
+  caption="A blank screen. The only sign of trouble is the error banner at the bottom, which appears in development builds."
+/>
+
+<Verdict side="native" command="npx expo start --android" outcome="error">
+```text
+Android Bundled 12379ms index.ts (712 modules)
+ ERROR  Text strings must be rendered within a <Text> component.
+```
+</Verdict>
+
+It is not a crash. Nothing went red, and the app kept running. The word was simply not drawn, and the error went to the log and to a small banner you can easily dismiss.
+
+<Says who="tab">A div holds text. A View is React Native's div. Why can't it hold text?</Says>
+<Says who="phone">Because a View is not a div, and there is no document for a loose word to live in. On my side, text only exists inside a text view.</Says>
+
+## There is no document
+
+In the browser, every element you render becomes a node in the DOM: one big tree of elements and text nodes that the browser lays out and paints. A text node can sit anywhere in that tree. The browser knows how to draw text wherever it lands.
+
+A phone has no DOM. React Native's components become native components, the building blocks iOS and Android draw their own apps with. You can see the mapping in React Native's source. `View` is registered under the name `RCTView` (from `Libraries/Components/View/ViewNativeComponent.js` in React Native 0.89.1):
+
+```js
+NativeComponentRegistry.get<Props>('RCTView', () => ({
+  uiViewClassName: 'RCTView',
+```
+
+And `Text` under `RCTText`, with a second name, `RCTVirtualText`, for a `Text` nested inside another `Text` (from `Libraries/Text/TextNativeComponent.js`, trimmed):
+
+```js
+  uiViewClassName: 'RCTText',
+  ...
+  uiViewClassName: 'RCTVirtualText',
+```
+
+A `View` is a box: it has a size, a background, borders and children. It has no idea how to draw a letter. Drawing text (choosing a font, breaking lines, measuring how tall a paragraph is) is the job of the text component alone.
+
+## Why the word disappears
+
+React itself does not know about phones. A separate piece, the renderer, turns what React decides into native components. When it meets a bare string, it calls a function named `createTextInstance`. This is that function in the development build of the renderer that ships with React Native 0.89.1 (`Libraries/Renderer/implementations/ReactFabric-dev.js`, with the arguments put on fewer lines):
+
+```js
+function createTextInstance(text, rootContainerInstance, hostContext, internalInstanceHandle) {
+  hostContext.isInAParentText ||
+    console.error(
+      "Text strings must be rendered within a <Text> component."
+    );
+  hostContext = allocateTag();
+  return {
+    node: createNode(hostContext, "RCTRawText", rootContainerInstance.containerTag, { text: text }, internalInstanceHandle)
+  };
+}
+```
+
+Read it line by line. If the string is not inside a `Text`, the renderer logs the error, and then carries on and creates a raw text node anyway. The phone's screen above shows what becomes of that node outside a `Text`: nothing visible. The same function in 0.88.2, the version the device run used, is identical.
+
+The production build of the renderer (`ReactFabric-prod.js`) has the same function without the check at all. In a release build, the word disappears and nothing is logged.
+
+<Aside title="TypeScript will not save you">
+<p>The sample above passes <code>tsc</code> against React Native's own types. A string is a valid React child, so the type checker has no way to know it is in the wrong place. The only warning you get is at run time, in a development build.</p>
+</Aside>
+
+The rule is short: every piece of text, including numbers, goes inside a `Text`. The numbers part catches people. React renders the number `0` as the text "0", so `{items.length && <List />}` puts a bare "0" inside your `View` whenever the list is empty. Write `{items.length > 0 && <List />}` instead.
+
+## Styles cascade only through Text
+
+On the web, CSS cascades: set `color` on a `div`, and every piece of text inside it inherits that colour. The test machine's Chrome agrees:
+
+<Verdict side="web" command="node ../basics/view-and-text/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+bare text rendered: "Hello" (has width: true)
+color of the span inside the tomato div: rgb(255, 99, 71)
+```
+</Verdict>
+
+React Native has no cascade between views. A `View` does not even accept `color` as a style, and the type checker says so:
+
+<Verdict side="native" command="tsc -p ." outcome="error">
+```text
+native/ColorOnView_fails.tsx(6,20): error TS2353: Object literal may only specify known properties, and 'color' does not exist in type 'Readonly<Partial<ViewStyle>> | readonly StyleProp<Readonly<Partial<ViewStyle>>>[]'.
+```
+</Verdict>
+
+There is one place where inheritance does work: a `Text` inside another `Text` takes on its parent's text styles. Both behaviours are on one screen here. Item 1 is an outer `Text` with `color: 'tomato'` and `fontSize: 22`, holding an inner `Text` that only sets `fontWeight: 'bold'`. Item 2 is a `Text` inside a `View` that was given `color: 'tomato'` anyway, with the type error silenced, to see what the phone does with it:
+
+<Device
+  android="/shots/basics/view-and-text/checks-android.png"
+  ios="pending"
+  caption="Item 1: the inner text is tomato and 22 tall, and adds its own bold. Item 2: the colour on the View is ignored, the text stays black."
+/>
+
+So the habit to unlearn is setting typography on a container. In React Native you set it on the `Text`. To share text styles across a screen, you make your own text component (say, `AppText`) that applies them, and use it everywhere instead of `Text`.
+
+## Text inside Text flows inline
+
+Look at item 1 again. The bold words did not start a new line. A `Text` nested in a `Text` is laid out inline, as one run of text, which is what the second native name (`RCTVirtualText`) is for: it is part of its parent's paragraph, not a box of its own.
+
+That gives you the web's inline behaviour in one place only. A `View` is always a box, and a `Text` placed directly inside a `View` is a box too: a paragraph that takes its own space in the flex layout, as the chapter on flexbox measured. If you want words in different styles on one line, nest `Text` inside `Text`. Two `Text`s placed next to each other in a `View` are two separate boxes: with the default column direction they stack, and each wraps its words on its own.
+
+## Clicks are presses
+
+On the web, anything can take `onClick`. React Native 0.89.1's types also list `onClick` on `View`, as part of its newer pointer event support, so this type-checks:
+
+```tsx
+<View onClick={() => console.log('3. onClick fired on the View')} />
+```
+
+Whether it does anything is a question for the device. The run used the same screen as above. Item 3 is a `View` with `onClick`. Item 4 is a `Pressable`, React Native's component for things you tap, with `onPress`, as a control to prove that logs reach Metro. Each box was tapped twice with `adb shell input tap`:
+
+<Verdict side="native" command="npx expo start --android" outcome="output">
+```text
+Android Bundled 1678ms index.ts (712 modules)
+ LOG  0. App mounted
+ LOG  4. onPress fired on the Pressable
+ LOG  4. onPress fired on the Pressable
+```
+</Verdict>
+
+The `Pressable` fired both times. The `View`'s `onClick` fired neither time. That is one run, in Expo Go with React Native 0.88.2 on Android, so it does not prove `onClick` never works anywhere. It does show it is not something to rely on. Use `Pressable` and `onPress`, which the later chapter on touch covers in depth.
+
+<Says who="tab">So I wrap everything clickable in a Pressable, the way I used to put onClick on a div?</Says>
+<Says who="phone">Yes, and you get more than a click for it: pressed states, long presses, and a hit area you can make bigger than the box you can see.</Says>
+
+## Check yourself
+
+<Quiz
+  question="A screen shows a list of messages. When there are none, the phone logs &quot;Text strings must be rendered within a &lt;Text&gt; component&quot;. The code is <code>{messages.length &amp;&amp; &lt;MessageList /&gt;}</code>. Why?"
+  options={[
+    { text: '<code>MessageList</code> renders a string outside a <code>Text</code>.', why: 'It might, but then the error would also appear when there are messages. It only appears when the list is empty.' },
+    { text: 'With no messages, the expression is the number 0, which React renders as text.', correct: true, why: '<code>0 &amp;&amp; anything</code> is 0, and React renders 0 as the text "0", here sitting directly in a <code>View</code>. Use <code>messages.length &gt; 0 &amp;&amp; ...</code>.' },
+    { text: 'React Native cannot render an empty list.', why: 'An empty list is fine. The problem is the number left behind by the <code>&amp;&amp;</code>.' },
+  ]}
+/>
+
+<Quiz
+  question="You set <code>fontFamily</code> on the screen's outer <code>View</code> so every label uses your brand font. What happens?"
+  options={[
+    { text: 'Every <code>Text</code> on the screen uses the brand font.', why: 'That is the web cascade. Views pass no text styles down. Only a <code>Text</code> inherits from a parent <code>Text</code>.' },
+    { text: 'The type checker rejects it, because a <code>View</code> has no text styles.', correct: true, why: 'Like <code>color</code>, <code>fontFamily</code> is a text style, not a view style. Put it on a shared text component instead.' },
+    { text: 'Only the first <code>Text</code> on the screen uses it.', why: 'No text inherits from a <code>View</code>, first or otherwise.' },
+  ]}
+/>
+
+## What to take with you
+
+- There is no DOM. `View` becomes a native box (`RCTView`) and `Text` a native text view (`RCTText`). Only the text view can draw letters.
+- Every string and number goes inside a `Text`. Outside one, the word is silently not drawn: an error in development, nothing at all in a release build.
+- Text styles pass from a `Text` to the `Text` inside it, never from a `View`. Share typography with your own text component.
+- Nested `Text` is inline. Everything else is a box in the flex layout.
+- Taps go through `Pressable` and `onPress`. Do not rely on `onClick` on a `View`.

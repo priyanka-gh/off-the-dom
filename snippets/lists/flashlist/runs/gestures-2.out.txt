@@ -1,0 +1,17 @@
+## after tapping row 1's star and heart
+   visible rows 1 to 13; on: star-1-on heart-1-on 
+## after swipe 1
+   visible rows 6 to 20; on: 
+## after swipe 2
+   visible rows 13 to 27; on: star-23-on 
+## after swipe 3
+   visible rows 20 to 34; on: star-23-on 
+## after swipe 4
+   visible rows 28 to 42; on: 
+## back at the top
+   visible rows 1 to 13; on: star-1-on 
+
+## Metro log
+first frame: 21 rows mounted
+after 3 s: 21 rows mounted
+report: 22 row components mounted, 27 times a mounted row was given a different item

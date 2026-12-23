@@ -1,0 +1,113 @@
+---
+// One question, answered in place. Each option carries its own explanation,
+// so a wrong pick teaches as much as the right one.
+interface Option {
+  text: string;
+  correct?: boolean;
+  why: string;
+}
+interface Props {
+  question: string;
+  options: Option[];
+}
+const { question, options } = Astro.props;
+---
+
+<section class="quiz" data-quiz>
+  <p class="hand label">quick check</p>
+  <p class="question" set:html={question} />
+  <ul>
+    {
+      options.map((option) => (
+        <li>
+          <button type="button" data-correct={option.correct ? 'yes' : 'no'} aria-expanded="false">
+            <span set:html={option.text} />
+          </button>
+          <p class="why" hidden>
+            <strong>{option.correct ? 'Yes!' : 'Not quite.'}</strong> <span set:html={option.why} />
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<script>
+  for (const quiz of document.querySelectorAll('[data-quiz]')) {
+    quiz.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest('button');
+      if (!button) return;
+      button.classList.add('picked');
+      button.setAttribute('aria-expanded', 'true');
+      (button.nextElementSibling as HTMLElement).hidden = false;
+    });
+  }
+</script>
+
+<style>
+  .quiz {
+    padding-top: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+  .label {
+    display: inline-block;
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--web-deep);
+    transform: rotate(-1.5deg);
+  }
+  .question {
+    margin: 0.4rem 0 1.1rem;
+    font-family: var(--head);
+    font-size: 1.45rem;
+    font-weight: 700;
+    font-stretch: 88%;
+    line-height: 1.22;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 !important;
+    display: grid;
+    gap: 0.8rem;
+  }
+  li {
+    margin: 0 !important;
+  }
+  button {
+    width: 100%;
+    text-align: left;
+    padding: 0.7rem 1.1rem 0.75rem;
+    background: var(--page);
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    font-size: 1.08rem;
+    line-height: 1.45;
+    transition:
+      transform 0.08s,
+      box-shadow 0.08s;
+  }
+  button:hover:not(.picked) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  button.picked {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+  button.picked[data-correct='yes'] {
+    background: var(--leaf);
+    color: var(--on-bright);
+  }
+  button.picked[data-correct='no'] {
+    background: var(--wash);
+    color: var(--soft);
+  }
+  .why {
+    margin: 0.7rem 0 0.4rem 1.1rem;
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+</style>

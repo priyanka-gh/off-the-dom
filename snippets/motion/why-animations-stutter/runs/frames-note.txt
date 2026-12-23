@@ -1,0 +1,1 @@
+Raw frames deleted after tracking (69 MB); capture.sh recreates them. The published PNG is from 1797861127105.raw, rows 260-1080.

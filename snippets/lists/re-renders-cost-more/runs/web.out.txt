@@ -1,0 +1,4 @@
+chrome 159.0.8154.6, react-dom 19.3.1 (development)
+plain: 20 updates, rows rendered per update 140, React render 8.5 ms avg, update to next frame 21.3 ms avg
+memo: 20 updates, rows rendered per update 0, React render 0.2 ms avg, update to next frame 5.7 ms avg
+inline: 20 updates, rows rendered per update 140, React render 10.0 ms avg, update to next frame 25.0 ms avg

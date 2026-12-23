@@ -1,0 +1,117 @@
+---
+title: Why animations stutter
+summary: Two boxes run the same 12-second slide while JavaScript is blocked for five seconds. The one driven by JavaScript froze and then jumped; the one handed to the native driver kept moving. Chrome showed the same split between a requestAnimationFrame loop and a CSS transition.
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+The first chapter of this course showed a phone app running on two threads: your JavaScript on one, and the native UI on another. An animation can run on either. Where it runs decides whether it survives a busy JavaScript thread, and a JavaScript thread is busy more often than you might think: a big re-render, parsing a large response, or the 93 ms of wasted row renders measured two parts ago.
+
+Web developers already know a version of this, so the chapter starts in Chrome.
+
+## In Chrome: the compositor keeps going
+
+The page has two boxes making the same 12-second slide of 300 pixels. The orange one uses a CSS transition on `transform`. The violet one is moved by a `requestAnimationFrame` loop that sets `left` every frame. Three seconds in, a loop blocks the page's main thread for five seconds. Chrome's screencast, which takes frames from its compositor, recorded where each box was (`snippets/motion/why-animations-stutter/web.mjs`, one frame per second shown):
+
+<Verdict side="web" command="node ../motion/why-animations-stutter/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6; block from 3000 to 8000 ms after start
+  2010 ms   css transition 50   rAF loop 50
+  3009 ms   css transition 75   rAF loop 75
+  4027 ms   css transition 101   rAF loop 75
+  5025 ms   css transition 126   rAF loop 75
+  6025 ms   css transition 151   rAF loop 75
+  7026 ms   css transition 176   rAF loop 75
+  8026 ms   css transition 201   rAF loop 200
+  9009 ms   css transition 225   rAF loop 225
+```
+</Verdict>
+
+The CSS transition kept moving while the main thread was blocked, because Chrome runs transform transitions on its compositor thread. The `requestAnimationFrame` loop is JavaScript on the main thread, so it stopped at 75 for five seconds and then jumped to 200, because it computes its position from the clock.
+
+## On the phone: Animated, two ways
+
+React Native's `Animated` can run the same way. By default, an animation is computed in JavaScript: every frame, JavaScript works out the next value and sends it to the native view. With `useNativeDriver: true`, JavaScript sends the whole animation to the native side once, at the start, and the UI thread runs it from there.
+
+The test screen (`native/TwoDrivers.tsx`) does what the Chrome page did:
+
+```tsx
+const opts = { toValue: 300, duration: 12000, easing: Easing.linear };
+Animated.timing(js,     { ...opts, useNativeDriver: false }).start();   // orange
+Animated.timing(native, { ...opts, useNativeDriver: true  }).start();   // violet
+setTimeout(() => busy(5000), 3000);   // block the JavaScript thread for 5 s
+```
+
+It ran in Expo Go on the Android 15 emulator. `capture.sh` took screenshots on the device as fast as it could, about one every three seconds, named by the device clock in milliseconds. `track.py` found each box's position in each one:
+
+<Verdict side="native" command="sh capture.sh" outcome="output">
+```text
+1797861121169 ms   orange (JS driver) 41.3   violet (native driver) 42.5
+1797861123918 ms   orange (JS driver) 76.0   violet (native driver) 114.9
+1797861127105 ms   orange (JS driver) 76.0   violet (native driver) 190.7
+1797861130258 ms   orange (JS driver) 270.3   violet (native driver) 271.0
+1797861133185 ms   orange (JS driver) 300.4   violet (native driver) 300.4
+ LOG  start 1797861120816
+ LOG  block begins 1797861123856
+ LOG  block ends 1797861128857
+```
+</Verdict>
+
+The block ran from 3.0 to 8.0 seconds after the start. The two captures that began inside it both show the orange box at 76.0, while the violet box moved from 114.9 to 190.7. After the block, the orange box jumped to 270.3, nearly level with the violet one: like the `requestAnimationFrame` loop, `Animated` computes position from elapsed time, so it skips ahead rather than slowing down. An earlier run, before a capture loop left over on the device was cleaned up, showed the same thing: orange at 76.0 in both captures during the block, violet at 109.5 and then 177.0.
+
+<figure class="closeup">
+  <img src="/shots/motion/why-animations-stutter/during-block-android.png" alt="Emulator screen during the block: the orange box, labelled useNativeDriver false, is near the left; the violet box, labelled useNativeDriver true, is much further right." width="540" height="410" />
+  <figcaption>The capture that started 6.3 seconds in, during the block. The orange box is stuck at 76; the violet one has carried on to 190.7.</figcaption>
+</figure>
+
+A screenshot took up to about three seconds on this emulator, so a file's time is when its capture began, not the exact moment shown. That is enough to show which box moved, not how smooth either one was. Measuring smoothness comes in the profiling chapter.
+
+<Says who="tab">So useNativeDriver is the CSS transition, and the default is my requestAnimationFrame loop.</Says>
+<Says who="phone">Close enough. One runs where I draw; the other waits for your JavaScript every frame.</Says>
+
+## What the native driver cannot do
+
+If the native driver is so much safer, why is it not the default? Because it can only animate some properties. Animating `width` with it type-checked fine and then failed when it ran:
+
+<Verdict side="native" command="native/NativeWidth_fails.tsx" outcome="error">
+```text
+ ERROR  Style property 'width' is not supported by native animated module
+```
+</Verdict>
+
+The allowed list is in React Native's `Libraries/Animated/NativeAnimatedAllowlist.js`. Its style entries are `opacity`, `transform` (and `translateX`, `translateY`, `scaleX`, `scaleY`), the `borderRadius` family, `elevation`, `filter`, `zIndex`, `shadowOpacity` and `shadowRadius`. Width, height, margins, `top` and `left` are layout, which Yoga has to recompute, so they are not on the list. This is the same rule as on the web, where transforms and opacity are cheap to animate and layout properties are not.
+
+<Aside title="What to use">
+<p>For anything that can be expressed as a transform or opacity, pass <code>useNativeDriver: true</code>. For animations that follow a gesture, or that need layout properties, the next chapter's Reanimated runs your animation code on the UI thread instead. LayoutAnimation, which animates layout changes natively, is not covered here.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A loading spinner uses <code>Animated.loop</code> with a rotate transform and the default options. While a big list renders, it freezes. Why?"
+  options={[
+    { text: 'Rotation is too expensive for phones.', why: 'Transforms are on the native driver\'s list. The cost is not the rotation.' },
+    { text: 'Without useNativeDriver, every frame of the animation needs JavaScript, and JavaScript is busy rendering the list.', correct: true, why: 'In the run, the JS-driven box stopped for the whole block. Add <code>useNativeDriver: true</code>, and the UI thread runs the rotation.' },
+    { text: 'Animated.loop does not work with transforms.', why: 'It does. The problem is which thread computes each frame.' },
+  ]}
+/>
+
+<Quiz
+  question="You switch an expanding card from animating <code>height</code> to <code>useNativeDriver: true</code>. What happens?"
+  options={[
+    { text: 'It runs on the UI thread and stays smooth.', why: 'height is layout. In the run, width gave an error: the property is not on the native driver\'s list.' },
+    { text: 'React Native reports that the property is not supported by the native animated module.', correct: true, why: 'Only transform, opacity and a few other properties are allowed. Animate a scaleY transform instead, or use Reanimated.' },
+    { text: 'TypeScript rejects it.', why: 'The types allowed it. The error only came when the animation ran.' },
+  ]}
+/>
+
+## What to take with you
+
+- An animation computed in JavaScript stops when JavaScript is busy: the box froze for the whole five-second block, then jumped.
+- `useNativeDriver: true` hands the animation to the UI thread, and the box kept moving through the block.
+- The web has the same split: a CSS transform transition kept going in Chrome while a `requestAnimationFrame` loop froze.
+- The native driver only animates transform, opacity and a few other non-layout properties. `width` was rejected when the animation ran, not by TypeScript.

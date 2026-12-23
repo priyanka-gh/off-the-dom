@@ -1,0 +1,67 @@
+## start
+      List mounted (instance #2)
+      Feed tab mounted (instance #1)
+## navigate to post 1
+      Post 1 mounted (instance #3)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [O4WW]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## navigate to post 2 from post
+      instance #3 now shows Post 2
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 2 [O4WW]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## push post 3 from post
+      Post 3 mounted (instance #4)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 2 [O4WW], Post 3 [rSbH]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## tab-profile
+      Profile tab mounted (instance #5)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 2 [O4WW], Post 3 [rSbH]}, Profile [y_Dq], Settings [FkWg]] (Profile shown)
+## profile add one
+## profile add one
+## tab-feed
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 2 [O4WW], Post 3 [rSbH]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+   on screen: text="Post 3"
+## tab-profile
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 2 [O4WW], Post 3 [rSbH]}, Profile [y_Dq], Settings [FkWg]] (Profile shown)
+   on screen: content-desc="profile-count-2"
+## tab-feed
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 2 [O4WW], Post 3 [rSbH]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## tab-feed
+      instance #3 unmounted
+      instance #4 unmounted
+      state: Tabs[Feed [TwoO]{List [cj3L]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+   (second tap on the Feed tab while it is shown)
+## push post 1
+      Post 1 mounted (instance #6)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [0Vwt]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## push post 3 from post
+      Post 3 mounted (instance #7)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [0Vwt], Post 3 [M-zr]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## push post 3 from post
+      Post 3 mounted (instance #8)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [0Vwt], Post 3 [M-zr], Post 3 [zFOz]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## pop to top
+      instance #6 unmounted
+      instance #7 unmounted
+      instance #8 unmounted
+      state: Tabs[Feed [TwoO]{List [cj3L]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+   --- navigate to a route lower in the stack
+## push post 1
+      Post 1 mounted (instance #9)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [zNFm]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## push post 3 from post
+      Post 3 mounted (instance #10)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [zNFm], Post 3 [mRnB]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## navigate to post 1 from post
+      instance #10 now shows Post 1
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [zNFm], Post 1 [mRnB]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## pop to top
+      instance #9 unmounted
+      instance #10 unmounted
+      state: Tabs[Feed [TwoO]{List [cj3L]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## push post 1
+      Post 1 mounted (instance #11)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [egjG]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## push post 3 from post
+      Post 3 mounted (instance #12)
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [egjG], Post 3 [o7v_]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)
+## popTo post 1 from post
+      instance #12 now shows Post 1
+      state: Tabs[Feed [TwoO]{List [cj3L], Post 1 [egjG], Post 1 [o7v_]}, Profile [y_Dq], Settings [FkWg]] (Feed shown)

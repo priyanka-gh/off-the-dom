@@ -1,0 +1,17 @@
+---
+// Renders shapes from src/lib/sketch.ts. `tone` colours fills and hatching,
+// `ink` overrides the outline colour, `dashed` draws the outline broken.
+import type { SketchPath } from '../lib/sketch';
+interface Props {
+  paths: SketchPath[];
+  tone?: string;
+  ink?: string;
+  dashed?: boolean;
+}
+const { paths, tone, ink, dashed } = Astro.props;
+const style = [tone && `--sk-tone:${tone}`, ink && `--sk-ink:${ink}`].filter(Boolean).join(';');
+---
+
+<g style={style || undefined}>
+  {paths.map((p) => <path d={p.d} class={`sk-${p.kind}`} stroke-width={p.width} stroke-dasharray={dashed && p.kind === 'ink' ? '7 7' : undefined} />)}
+</g>

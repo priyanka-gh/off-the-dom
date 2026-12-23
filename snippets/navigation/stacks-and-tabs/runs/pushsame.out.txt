@@ -1,0 +1,17 @@
+      List mounted (instance #2)
+      Feed tab mounted (instance #1)
+## push post 1
+      Post 1 mounted (instance #3)
+      state: Tabs[Feed [YUGD]{List [MWRr], Post 1 [qyqv]}, Profile [wDGa], Settings [ZEBQ]] (Feed shown)
+   on screen: text="Post 1" text="Post 1" 
+## push post 3 from post
+      Post 3 mounted (instance #4)
+      state: Tabs[Feed [YUGD]{List [MWRr], Post 1 [qyqv], Post 3 [zvCn]}, Profile [wDGa], Settings [ZEBQ]] (Feed shown)
+   on screen: text="Post 3" text="Post 3" 
+## push post 3 from post
+      state: Tabs[Feed [YUGD]{List [MWRr], Post 1 [qyqv], Post 3 [zvCn]}, Profile [wDGa], Settings [ZEBQ]] (Feed shown)
+   on screen: text="Post 3" text="Post 3" 
+## Navigate up
+      instance #4 unmounted
+      state: Tabs[Feed [YUGD]{List [MWRr], Post 1 [qyqv]}, Profile [wDGa], Settings [ZEBQ]] (Feed shown)
+   on screen: text="Post 1" text="Post 1" 

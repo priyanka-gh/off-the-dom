@@ -1,0 +1,2 @@
+taps (adb shell input tap): 540,650 and 540,760 on box 3 (onClick); 540,1030 and 540,1158 on box 4 (onPress)
+Expo Go, Expo SDK 58.1.4, React Native 0.88.2, Android 15 emulator (Pixel 7 profile) on the test machine

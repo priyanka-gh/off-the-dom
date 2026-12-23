@@ -1,0 +1,8 @@
+== slow
+slow: supported entry types mark, measure, event, longtask, resource
+slow: over 24.6 s: 25 long tasks, 24049 ms in long tasks; 19 React commits, 19722 ms rendering; 2959 row renders; JS frames 0.8 per second
+   gfxinfo: Total frames rendered: 210
+   gfxinfo: Janky frames: 205 (97.62%)
+   gfxinfo: 50th percentile: 150ms
+   gfxinfo: 90th percentile: 250ms
+   gfxinfo: 99th percentile: 450ms

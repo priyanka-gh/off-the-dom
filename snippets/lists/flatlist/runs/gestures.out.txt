@@ -1,0 +1,32 @@
+## start
+row 1 mounted, starred=false
+first frame: 20 rows mounted
+after 3 s: 140 rows mounted
+
+## 1. tap row 1's star
+row 1 star tapped
+
+## 2. jump to the end
+first visible row: 128
+first visible row: 128
+after jump to end: 267 rows mounted now, 267 mounted so far
+
+## 3. jump back to the top
+after jump to top: 140 rows mounted now, 267 mounted so far
+
+## 4. fast fling, screenshot 0.15 s in
+
+## 5. jump to the top, then scrollToIndex(5000) without getItemLayout
+(nothing logged)
+
+## 5b. scrollToIndex(5000)
+after jump to top: 140 rows mounted now, 384 mounted so far
+scrollToIndex(5000) threw: Invariant Violation: scrollToIndex should be used in conjunction with getItemLayout or onScrollToIndexFailed, otherwise there is no way to know the location of offscreen indices or handle failures.
+
+## 6. turn on getItemLayout
+getItemLayout on
+
+## 7. scrollToIndex(5000) again
+scrollToIndex(5000) ok, getItemLayout on
+first visible row: 5001
+

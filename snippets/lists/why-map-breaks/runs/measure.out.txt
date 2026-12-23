@@ -1,0 +1,7 @@
+N=0 committed after 156 ms, next frame after 244 ms, JS heap 12.0 MB, app memory (PSS) 203 MB
+N=100 committed after 525 ms, next frame after 809 ms, JS heap 12.0 MB, app memory (PSS) 212 MB
+N=1000 committed after 2750 ms, next frame after 4876 ms, JS heap 20.0 MB, app memory (PSS) 296 MB
+N=3000 committed after 6894 ms, next frame after 23206 ms, JS heap 32.0 MB, app memory (PSS) 464 MB
+N=10000 no log after 120 s, app memory (PSS) 1050 MB
+N=10000 settled: app memory (PSS) 0 MB
+N=10000 committed after 22340 ms, next frame after 132883 ms, JS heap 80.0 MB

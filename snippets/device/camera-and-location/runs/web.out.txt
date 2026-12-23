@@ -1,0 +1,10 @@
+chrome 159.0.8154.6
+== http://127.0.0.1, both allowed: {"secure":true,"geolocation":"object","mediaDevices":"object"}
+getCurrentPosition: 48.8584, 2.2945, accuracy 5 m
+getUserMedia: 640x480 image/jpeg, 32 KB, in memory as a Blob
+== http://127.0.0.1, both refused: {"secure":true,"geolocation":"object","mediaDevices":"object"}
+getCurrentPosition: error code 1: User denied Geolocation
+getUserMedia: threw NotAllowedError: Permission denied
+== http://insecure.test: {"secure":false,"geolocation":"object","mediaDevices":"undefined"}
+getCurrentPosition: error code 1: Only secure origins are allowed (see: https://goo.gl/Y0ZkNV).
+getUserMedia: threw TypeError: Cannot read properties of undefined (reading 'getUserMedia')

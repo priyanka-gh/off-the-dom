@@ -1,0 +1,3 @@
+chrome 159.0.8154.6
+bare text rendered: "Hello" (has width: true)
+color of the span inside the tomato div: rgb(255, 99, 71)

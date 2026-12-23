@@ -1,0 +1,4 @@
+ LOG  executionEnvironment: bare; StoreClient constant: storeClient; appOwnership: null
+ LOG  hostUri: <lan-ip>:8081; scheme in config: otd
+ LOG  createURL('/'): otd:///
+ LOG  createURL('post/42'): otd://post/42

@@ -1,0 +1,1 @@
+web.out.txt: only the tap is used in the chapter. In the hold, Chrome touch emulation sent click and no contextmenu, which may differ from a real phone; and after both gestures :hover read false while the :hover background still applied, so hover stickiness is not claimed.

@@ -1,0 +1,6 @@
+Perf Monitor readings, Expo Go (Expo SDK 58.1.4, React Native 0.88.2), Android 15 emulator, Pixel 7 profile, 4 cores, software rendering (-gpu swiftshader_indirect, hw.gpu.enabled=no), on the test machine (Intel Mac).
+1 at rest:                 UI 58 fps, JS 58 fps  (perf-before-android.png)
+2 scrolling only:          UI 14 fps, JS 55 fps  (perf-scroll-only-android.png)
+3 scrolling + JS blocked:  UI 14 fps, JS 19 fps  (perf-during-android.png)
+Scrolling: adb shell input swipe 540 2200 540 1500 1500 and back, three times, screenshot during a fourth swipe.
+Blocking: native/DeviceApp.tsx, block(200) every 250 ms.

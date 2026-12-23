@@ -1,0 +1,156 @@
+---
+title: FlatList and virtualization
+summary: FlatList renders a window of rows around the screen and unmounts the rest, measured row by row. Why 140 rows, why the first ten never leave, why a row forgets its state, and why scrollToIndex needs getItemLayout.
+minutes: 14
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+The previous chapter measured `FlatList` drawing 10,000 rows as fast as 1,000. It does that by not rendering most of them. This is virtualization: only the rows near the screen exist, and rows are created and destroyed as you scroll. Most of what surprises people about `FlatList` follows from that one idea, and this chapter measures each part.
+
+## The shape of a FlatList
+
+```tsx
+<FlatList
+  data={rows}
+  keyExtractor={(row) => row.id}
+  renderItem={({ item, index }) => <Row index={index} title={item.title} />}
+/>
+```
+
+You hand over the data and a function that renders one item, and the list decides which items to render. Without `keyExtractor`, it uses each item's `key`, then its `id`, then its index (`keyExtractor` in `@react-native/virtualized-lists`, 0.89.1). Indexes as keys break the moment items are inserted or reordered, so give every item a stable id.
+
+## Which rows exist
+
+The test screen (`snippets/lists/flatlist/native/FlatDemo.tsx`) has 10,000 rows, each 64 points tall, and every row counts itself in and out as it mounts and unmounts. It ran in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator:
+
+<Verdict side="native" command="sh gestures.sh   # start" outcome="output">
+```text
+first frame: 20 rows mounted
+after 3 s: 140 rows mounted
+```
+</Verdict>
+
+The numbers come from four defaults in `VirtualizedListProps.js`, which `FlatList` is built on (the same in 0.88.2 and 0.89.1; each function is put on fewer lines here):
+
+```js
+export function initialNumToRenderOrDefault(initialNumToRender: ?number): number {
+  return initialNumToRender ?? 10;
+}
+export function maxToRenderPerBatchOrDefault(maxToRenderPerBatch: ?number): number {
+  return maxToRenderPerBatch ?? 10;
+}
+export function windowSizeOrDefault(windowSize: ?number): number {
+  return windowSize ?? 21;
+}
+// and in VirtualizedList.js: this.props.updateCellsBatchingPeriod ?? 50
+```
+
+The list renders 10 rows first, then adds rows in batches of up to 10, with a 50 ms gap between batches, until it has filled its window. By the first frame measured here, two frames after mounting, 20 rows were mounted. `windowSize` is measured in screens: 21 means the visible screen plus up to 10 screens above it and 10 below. At the top of the list there is nothing above, so the window is about 11 screens deep. The list area here is about 810 points tall, so about 12.6 rows per screen, which makes about 139 rows. 140 mounted.
+
+Those are the only rows that exist. The other 9,860 are empty space the list keeps the right size, so the scroll bar is right.
+
+## Rows forget their state
+
+As you scroll, rows that leave the window are unmounted, and rows that enter it are mounted fresh. A row's own state lives only as long as the row is mounted.
+
+The test gave each row a star you can toggle, held in the row's own `useState`. Rows 1 and 11 were starred, then the list jumped to row 5,001 and back to the top:
+
+<Verdict side="native" command="sh state.sh" outcome="output">
+```text
+row 1 star tapped
+row 11 star tapped
+scrollToIndex(5000) ok, getItemLayout on
+row 11 unmounted
+first visible row: 5001
+row 11 mounted, starred=false
+```
+</Verdict>
+
+<Device
+  shots={[
+    { label: 'rows 1 and 11 starred', src: '/shots/lists/flatlist/starred-android.png' },
+    { label: 'after row 5,001 and back', src: '/shots/lists/flatlist/back-android.png' },
+  ]}
+  caption="FlatDemo.tsx on the Android emulator. Row 11 was unmounted while the list was far away, and came back as a new component with an empty star. Row 1 kept its star."
+/>
+
+Row 11 lost its star. Row 1 kept it, and never even unmounted. That is documented, in the comment on `initialNumToRender`:
+
+```text
+How many items to render in the initial batch. This should be enough to fill the screen but not
+much more. Note these items will never be unmounted as part of the windowed rendering in order
+to improve perceived performance of scroll-to-top actions.
+```
+
+So the first 10 rows behave differently from every other row, which makes this bug easy to miss: you test it on the first screen and it works. Anything a user can change in a row, such as a star, a checkbox or a half-typed comment, belongs in state above the list (or in your data store), keyed by the item's id, and passed down to the row.
+
+<Says who="tab">On the web, a component keeps its state until I remove it from the tree.</Says>
+<Says who="phone">Same here. The list removes it from the tree. A row you scrolled past is not hidden, it is gone, and the one you scroll back to is a new one.</Says>
+
+## scrollToIndex needs to know where rows are
+
+A list that has only rendered rows 1 to 140 does not know where row 5,001 is: rows can be any height, and it has not measured them. The test called `scrollToIndex({ index: 5000 })` with no other help:
+
+<Verdict side="native" command="sh gestures.sh   # 5b" outcome="error">
+```text
+scrollToIndex(5000) threw: Invariant Violation: scrollToIndex should be used in conjunction with getItemLayout or onScrollToIndexFailed, otherwise there is no way to know the location of offscreen indices or handle failures.
+```
+</Verdict>
+
+If your rows have a fixed height, tell the list with `getItemLayout`, and it can compute any row's position without rendering anything:
+
+```tsx
+getItemLayout={(_, index) => ({ length: ROW_H, offset: ROW_H * index, index })}
+```
+
+With that, the same call worked, and `onViewableItemsChanged` reported row 5,001 at the top (the earlier log). If rows vary in height, pass `onScrollToIndexFailed` instead, and scroll near the row and try again from there.
+
+## scrollToEnd stopped early
+
+Without `getItemLayout`, `scrollToEnd()` did not reach row 10,000. Fresh from the top, it took the list to row 128:
+
+<Verdict side="native" command="sh gestures.sh   # 2" outcome="output">
+```text
+first visible row: 128
+after jump to end: 267 rows mounted now, 267 mounted so far
+```
+</Verdict>
+
+`scrollToEnd` in `VirtualizedList.js` scrolls to an offset worked out by `getCellMetricsApprox`, an estimate for rows it has not measured. Exactly why it stopped at row 128 in this run was not investigated. The fix is the same as for `scrollToIndex`: with fixed-height rows, `getItemLayout` makes every position exact.
+
+<Aside title="What did not happen">
+<p>A common warning about virtualized lists is that a fast fling shows blank space before rows render. A fast fling here (a 60 ms swipe, screenshot 0.15 s in) showed rows 97 to 109 fully drawn: with 140 rows rendered ahead, the fling did not outrun them. Faster flings and heavier rows may well outrun it, but this run did not show that, so this chapter does not claim it.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="Each row in a 500-item FlatList has a checkbox, stored with <code>useState</code> inside the row. A tester checks rows 2, 5 and 40, scrolls to the bottom and back. Which rows are still checked?"
+  options={[
+    { text: 'All three.', why: 'Rows that leave the window are unmounted, and their state goes with them. Row 40 is not in the first ten.' },
+    { text: 'Rows 2 and 5, but probably not row 40.', correct: true, why: 'The first <code>initialNumToRender</code> rows (10 by default) are never unmounted. Row 40 is unmounted once it leaves the window, and remounts with its initial state. Keep the checked ids above the list instead.' },
+    { text: 'None of them.', why: 'The first ten rows are kept mounted, as the <code>initialNumToRender</code> comment says, so rows 2 and 5 keep their state.' },
+  ]}
+/>
+
+<Quiz
+  question="A FlatList of chat messages (each a different height) calls <code>scrollToIndex</code> to jump to an old message. It works in testing, then crashes for a user with a long history. Why?"
+  options={[
+    { text: 'The user has more messages than FlatList supports.', why: 'There is no such limit. 10,000 rows worked here.' },
+    { text: 'The target message had never been rendered, and there is no getItemLayout or onScrollToIndexFailed.', correct: true, why: 'The list cannot know where an unmeasured row is. It throws an invariant, as in the run. With variable heights, handle <code>onScrollToIndexFailed</code>.' },
+    { text: 'scrollToIndex only works with animated: false.', why: 'The run used <code>animated: false</code> and still threw. The missing piece was the row positions.' },
+  ]}
+/>
+
+## What to take with you
+
+- `FlatList` renders a window of rows: 10 first, then batches of 10, out to `windowSize` (21 screens). Here that was 140 of 10,000 rows.
+- Rows outside the window are unmounted, and their state is lost. Keep user changes outside the row, keyed by id.
+- The first 10 rows are never unmounted, so test state on rows further down.
+- Give items stable keys, through `keyExtractor` or an `id`.
+- With fixed-height rows, add `getItemLayout`: `scrollToIndex` and `scrollToEnd` then land exactly. Without it, a far `scrollToIndex` threw and `scrollToEnd` fell short.

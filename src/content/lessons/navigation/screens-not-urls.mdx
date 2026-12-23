@@ -1,0 +1,134 @@
+---
+title: Screens, not URLs
+summary: The same two-page flow run with React Router in Chrome and a native stack on a phone. On the web the first page unmounted and lost its state. On the phone it stayed mounted underneath, kept its state and kept running its timer. Navigation is a stack of live screens, and its state is an object, not a URL.
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web, where you are is a URL. A router reads it, renders the component for that route, and unmounts the one that was there before. A phone has no address bar. A native app's navigation is a stack of screens: opening a screen puts it on top, and going back takes it off. The screen underneath was never taken away. This chapter runs the same small flow both ways and logs what happens to the first page.
+
+## The flow
+
+A Home screen holds a counter and starts a timer that logs every two seconds. It has a button that opens a Details screen for item 42. The test adds one to the counter three times, opens Details, waits five seconds, goes back, and reads the counter.
+
+On the web this is React Router 7.18.8 in Chrome 159 (`snippets/navigation/screens-not-urls/web/Routes.jsx`). On the phone it is React Navigation's native stack (`@react-navigation/native-stack` 7.21.3, installed with `npx expo install`) in Expo Go on an Android 15 emulator (`native/Screens.tsx`), driven by `gestures.sh`, which goes back with the arrow in the screen's header.
+
+<Verdict side="web" command="node ../navigation/screens-not-urls/web.mjs" outcome="output">
+```text
+## before: Count: 3   url /
+## on Details: url /details/42
+## after back: Count: 0   url /
+    31 ms  Home mounted
+   819 ms  Home unmounted
+   820 ms  Details 42 mounted
+  5832 ms  Details 42 unmounted
+  5832 ms  Home mounted
+```
+</Verdict>
+
+<Verdict side="native" command="sh gestures.sh" outcome="output">
+```text
+## before: content-desc="count-3"
+## after back: content-desc="count-3"
+ LOG     409 ms  Home mounted
+ LOG     413 ms  Home focused
+ ...
+ LOG   30663 ms  Home timer still running
+ LOG   31696 ms  Details 42 mounted
+ LOG   31699 ms  Home blurred
+ LOG   31700 ms  state: Home > Details
+ LOG   32675 ms  Home timer still running
+ LOG   34696 ms  Home timer still running
+ ...
+ LOG   46794 ms  Home timer still running
+ LOG   47817 ms  Details 42 unmounted
+ LOG   47825 ms  Home focused
+ LOG   47828 ms  state: Home
+```
+</Verdict>
+
+(The phone's taps took longer because the test machine was busy; the order of events is what matters. The lines shown as `...` are more of the same timer line; the full log is in `runs/gestures.out.txt`.)
+
+On the web, Home unmounted when Details opened and mounted again from scratch on the way back, so the counter was back at 0. On the phone, Home was never unmounted. It was *blurred* when Details went on top, its timer kept logging the whole time Details was showing, and when Details was popped, Home was *focused* again with its count still at 3. Details, the screen that was taken off the stack, is the one that unmounted.
+
+<Device
+  android="/shots/navigation/screens-not-urls/details-android.png"
+  ios="pending"
+  caption="A Details screen on top of Home. The arrow in the header pops it; Home is still mounted underneath."
+/>
+
+<Says who="tab">So going back is free? The old page is just there?</Says>
+<Says who="phone">It never left, with its state just as you saw it: the count was still 3. It also means everything that screen started is still running.</Says>
+
+## Mounted is not the same as visible
+
+That last point is the trap for React developers. On the web, "my component is mounted" means "the user can see it", so effects that poll a server, keep a socket open or run a timer stop when you navigate away. In a stack, every screen the user has passed through is still mounted, with its effects running. Five screens deep, five screens' worth of timers and subscriptions may be running at once.
+
+React Navigation separates the two ideas. `useEffect` follows mounting, as always. `useFocusEffect` follows whether the screen is the one being shown: in the run, it logged `Home blurred` when Details opened and `Home focused` when it closed. Work that only matters while a screen is visible, such as polling, a camera preview or a live price, belongs in it:
+
+```tsx
+import { useFocusEffect } from '@react-navigation/native';
+
+useFocusEffect(
+  useCallback(() => {
+    const id = setInterval(refreshPrices, 5000);
+    return () => clearInterval(id);   // runs on blur as well as on unmount
+  }, []),
+);
+```
+
+The callback must be wrapped in `useCallback`. Inside `@react-navigation/core` 7.25.2, the hook's own effect ends with `}, [effect, navigation]);`, so a callback that is a new function on every render makes it run again on every render. Dependencies go in the `useCallback` array; the hook takes no second argument, and logs an error if you pass one.
+
+## There is no URL, there is state
+
+With no address bar, where you are is an object that the navigator keeps. The test logged it from `NavigationContainer`'s `onStateChange`: `Home > Details` with Details on top, then `Home` after going back. You move by calling functions, `navigation.navigate('Details', { id: '42' })`, and the screen reads `route.params.id` where the web would read a path segment.
+
+Params look like props, so it is tempting to pass anything, including a callback for the next screen to call. The test did that, and React Navigation warned:
+
+<Verdict side="native" command="tap &quot;open with a function&quot;" outcome="warning">
+```text
+ WARN  Non-serializable values were found in the navigation state. Check:
+
+Details > params.onDone (Function)
+
+This can break usage such as persisting and restoring state. This might happen if you passed non-serializable values such as function, class instances etc. in params.
+```
+</Verdict>
+
+The navigation state is meant to be data, the way a URL is: something that can be saved, restored and built from a link. That is what makes deep links possible, later in this part. Pass ids and simple values in params, and let the next screen look up the rest, as you would with a path segment.
+
+<Aside title="iOS">
+<p>The native stack uses the platform's own navigation views on both platforms, so the same stack behaviour is expected on iOS. It has not been run here yet; iOS waits for Xcode.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A chat screen opens a WebSocket in <code>useEffect</code>. The user opens a profile screen from it, then a settings screen. How many sockets are open?"
+  options={[
+    { text: 'None: the chat screen unmounted when the user left it.', why: 'That is the web. In the run, Home stayed mounted and its timer kept running while Details was on top.' },
+    { text: 'One: the chat screen is still mounted underneath, with its effect running.', correct: true, why: 'Screens lower in the stack stay mounted. Use <code>useFocusEffect</code> if the socket should close when the screen is not shown.' },
+    { text: 'Two: the chat screen remounts each time it comes back into view.', why: 'It never unmounts, so it never remounts. Going back focused Home again; it did not mount it.' },
+  ]}
+/>
+
+<Quiz
+  question="You want a list screen to refetch its data every time the user comes back to it from a details screen. Where does the fetch go?"
+  options={[
+    { text: 'In useEffect with an empty dependency array.', why: 'That runs once, on mount. The list screen does not mount again when you come back to it.' },
+    { text: 'In useFocusEffect, with the callback wrapped in useCallback.', correct: true, why: 'Focus effects run when the screen becomes the one shown, which is what coming back does. The run logged Home focused on the way back.' },
+    { text: 'Pass a refetch function as a param to the details screen.', why: 'Functions in params trigger the non-serializable warning, and the state can no longer be saved or restored.' },
+  ]}
+/>
+
+## What to take with you
+
+- On the web, navigating away unmounted Home and lost its state. On the phone, Home stayed mounted under Details, with its state and its timer.
+- Back pops the top screen. Only that screen unmounts.
+- Mounted does not mean visible. Use `useFocusEffect` for work that should only run while the screen is shown.
+- Navigation state is an object, not a URL. Params should be data, like path segments; functions in params trigger a warning.

@@ -1,0 +1,47 @@
+## start
+      List mounted
+      App mounted
+## open post
+      state: Feed{List, Post <Post>}, Profile, Settings <Feed>
+## back key
+      state: Feed{List <List>}, Profile, Settings <Feed>
+## open post
+      state: Feed{List, Post <Post>}, Profile, Settings <Feed>
+## edge swipe from the left
+      state: Feed{List <List>}, Profile, Settings <Feed>
+## tab-profile
+      state: Feed{List <List>}, Profile, Settings <Profile>
+## tab-settings
+      state: Feed{List <List>}, Profile, Settings <Settings>
+## back key
+      state: Feed{List <List>}, Profile, Settings <Feed>
+## open locked
+      state: Feed{List, Locked <Locked>}, Profile, Settings <Feed>
+## back key
+      Locked: hardware back swallowed
+## edge swipe
+      Locked: hardware back swallowed
+   on screen: text="Locked"
+text="Locked: back key does nothing here"
+## header back arrow
+      state: Feed{List <List>}, Profile, Settings <Feed>
+## open edit (nothing typed)
+      state: Feed{List, Edit <Edit>}, Profile, Settings <Feed>
+## back key
+      state: Feed{List <List>}, Profile, Settings <Feed>
+## open edit
+      state: Feed{List, Edit <Edit>}, Profile, Settings <Feed>
+## type hi
+## back key
+      Edit: leaving blocked by usePreventRemove (action GO_BACK)
+   dialog: text="Discard changes?" text="You have unsaved text." text="KEEP EDITING" text="DISCARD" 
+## keep editing
+      Edit: kept editing
+## header back arrow
+      Edit: leaving blocked by usePreventRemove (action POP)
+## discard
+      Edit: discarded
+      state: Feed{List <List>}, Profile, Settings <Feed>
+## back key on the first screen of the first tab
+   before: host.exp.exponent/.experience.ExperienceActivity
+   after:  host.exp.exponent/.experience.HomeActivity

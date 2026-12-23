@@ -1,0 +1,11 @@
+[safe]    475 ms  insets top 51.8, right 0.0, bottom 24.0, left 0.0; StatusBar.currentHeight 51.8
+[safe]    494 ms  AppState active
+[safe]    886 ms  nothing: header text starts at y 0.0, button from 866.3 to 914.3
+[safe]   7765 ms  react-native's SafeAreaView: header text starts at y 0.0, button from 866.3 to 914.3
+[safe]  11448 ms  insets, dark status bar text: header text starts at y 51.8, button from 842.3 to 890.3
+[safe]  14569 ms  insets, light status bar text: header text starts at y 51.8, button from 842.3 to 890.3
+[safe]            script: tap the middle of Send report
+[safe]  18249 ms  SEND pressed
+[safe]  21044 ms  nothing: header text starts at y 0.0, button from 866.3 to 914.3
+[safe]            script: tap the middle of Send report
+[safe]  23286 ms  SEND pressed

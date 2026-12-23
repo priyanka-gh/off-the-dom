@@ -1,0 +1,111 @@
+---
+title: Gestures
+summary: "Three draggable boxes, dragged while JavaScript was blocked for twelve seconds. The one handled by react-native-gesture-handler on the UI thread followed the finger; PanResponder and a gesture switched to runOnJS stood still, then replayed the whole drag at once when JavaScript came back."
+minutes: 12
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web, dragging something means pointer events: `pointerdown`, `pointermove`, `pointerup`, handled in JavaScript on the main thread. React Native has the same model built in, as `PanResponder`. It works, and it has the problem the last two chapters measured: every move goes through the JavaScript thread. A finger moves continuously, and a view that lags behind it feels broken in a way a late animation does not.
+
+`react-native-gesture-handler` recognises gestures natively, and with Reanimated it runs your gesture callbacks on the UI thread. This chapter drags boxes with both, while JavaScript is blocked.
+
+## Version 3 has a new API
+
+Expo installed `react-native-gesture-handler` 3.3.0. Its main exports are now hooks, `usePanGesture`, `useTapGesture`, `useLongPressGesture` and so on, used with a `GestureDetector`:
+
+```tsx
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+
+const x = useSharedValue(0);
+const pan = usePanGesture({ onUpdate: (e) => { x.value = e.translationX; } });
+const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+
+<GestureDetector gesture={pan}><Reanimated.View style={style} /></GestureDetector>
+```
+
+The builder style you will see in most tutorials, `Gesture.Pan().onUpdate(...)`, is still exported, but in this version's type declarations its types are named `LegacyPanGesture`, `LegacyTapGesture` and so on. The app also has to be wrapped in `GestureHandlerRootView`: the detector's source throws `GestureDetector must be used as a descendant of GestureHandlerRootView. Otherwise the gestures will not be recognized.` if it is not.
+
+## Dragging through a block
+
+The test screen (`snippets/motion/gestures/native/Drag.tsx`) has three boxes, each following the finger sideways:
+
+- **orange**: `PanResponder`, with `onPanResponderMove` setting an `Animated.Value`.
+- **violet**: `usePanGesture`, as above.
+- **green**: the same `usePanGesture`, with `runOnJS: true`, which runs its callbacks on the JavaScript thread.
+
+`drag.sh` taps a button that blocks the JavaScript thread for 12 seconds, then drags each box 250 points to the right with `adb shell input swipe`, takes a screenshot while the block is still on, and another after it ends.
+
+<Verdict side="native" command="sh drag.sh   (run 1)" outcome="output">
+```text
+1-during-block   orange PanResponder 0.2   violet usePanGesture 182.7   green runOnJS 0.2
+ 2-after-block   orange PanResponder 251.2   violet usePanGesture 182.7   green runOnJS 241.7
+ LOG  block begins 1797862023539
+ LOG  block ends 1797862035540
+ LOG  orange: grant 1797862035549
+ LOG  orange: first move handled 1797862035554
+ LOG  orange: release handled 1797862035575, dx 251, 1 moves
+```
+</Verdict>
+
+<figure class="closeup">
+  <img src="/shots/motion/gestures/during-block-android.png" alt="Emulator screen during the block, after all three drags: the orange and green boxes are still at the left; the violet box has moved far to the right." width="540" height="460" />
+  <figcaption>Run 3, during the block, after all three boxes had been dragged. Only the violet box, handled on the UI thread, moved.</figcaption>
+</figure>
+
+During the block, only the violet box had moved. The orange and green boxes were where they started, though the finger had gone 250 points.
+
+The log shows what happened to their drags. Nothing reached `PanResponder` until the block ended. Then, within 26 ms, it received the grant, one move and the release: a whole drag replayed in one burst, with the box jumping to the end. In a run with no block, the same drag gave it 15 move events over about 900 ms. The green box also caught up only after the block. Moving the callback with `runOnJS: true` gave up exactly what the gesture handler offers.
+
+Three blocked runs gave the same picture for orange and green. The violet box's final distance varied, though: 182.7 and 172.0 in the first two runs, 239.4 in the third, against 236.8 with no block. Why it sometimes stopped short was not established.
+
+<Verdict side="native" command="sh drag.sh; NOBLOCK=1 sh drag.sh" outcome="output">
+```text
+run 2, blocked    during: orange 0.2    violet 172.0   green 0.2    after: orange 250.5   violet 172.0   green 237.9
+run 3, blocked    during: orange 0.2    violet 239.4   green 0.2    after: orange 247.8   violet 239.4   green 241.3
+no block          orange 242.1   violet 236.8   green 226.5          PanResponder: 15 moves
+```
+</Verdict>
+
+<Says who="tab">So PanResponder is my pointermove handler, and it waits for the main thread like any event listener.</Says>
+<Says who="phone">Yes. The gesture handler recognises the drag on my side, and with Reanimated it moves the view there too. Your JavaScript can be stuck and the box still follows the finger.</Says>
+
+## When to use which
+
+Use `react-native-gesture-handler` with Reanimated for anything that moves with the finger: drags, swipes, pinches, bottom sheets. Keep the callbacks that move views as worklets, as the violet box does, and reach the JavaScript side with `scheduleOnRN` when a gesture ends, for example to save the new position.
+
+`runOnJS: true` is for callbacks that must run React code on every event and do not move anything. The green box shows what it costs when they do.
+
+<Aside title="Not tested here">
+<p>Gesture handler also decides which gesture wins when several could start, for example a horizontal swipe on a row inside a vertical list. Version 3 exports hooks for this (<code>useSimultaneousGestures</code>, <code>useExclusiveGestures</code>, <code>useCompetingGestures</code>), but this chapter did not run them. iOS was not run.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A swipe-to-dismiss card uses PanResponder. On a slow phone, while a list loads, the card does not follow the finger and then jumps. Why?"
+  options={[
+    { text: 'PanResponder cannot track fast fingers.', why: 'With JavaScript free, it got 15 moves for the drag. The problem is when they arrive.' },
+    { text: 'Its handlers run on the JavaScript thread, so while the list loads its events wait, and then arrive all at once.', correct: true, why: 'In the run, the whole drag reached PanResponder within 26 ms after the block: grant, one move, release.' },
+    { text: 'The native driver is missing.', why: 'The native driver runs animations, not touch handlers. The touch handlers themselves were waiting.' },
+  ]}
+/>
+
+<Quiz
+  question="You add <code>runOnJS: true</code> to a pan gesture so it can call <code>setState</code> on every update. What changes?"
+  options={[
+    { text: 'Nothing visible: the gesture is still recognised natively.', why: 'Recognition is native, but your callback now waits for JavaScript. The green box did not move during the block.' },
+    { text: 'The view only follows the finger when JavaScript is free.', correct: true, why: 'With runOnJS: true, the green box stayed put during the block and caught up afterwards. Keep the view moving in a worklet; call React with scheduleOnRN.' },
+    { text: 'It throws, because gestures cannot call setState.', why: 'It does not throw; it moves the callbacks to the JavaScript thread.' },
+  ]}
+/>
+
+## What to take with you
+
+- `PanResponder` handles touches on the JavaScript thread. While JavaScript was blocked, its box stood still, and then the whole drag arrived in one burst.
+- `react-native-gesture-handler` with Reanimated ran the drag on the UI thread, and its box moved during the block.
+- `runOnJS: true` puts a gesture's callbacks back on the JavaScript thread, with the same stall.
+- Version 3's API is hooks: `usePanGesture` and friends, with `GestureDetector`. `Gesture.Pan()` is now typed as legacy.

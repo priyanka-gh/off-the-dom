@@ -1,0 +1,5 @@
+First run of links.sh, before app.json had a scheme (copied from Metro's log, 2026-12-21):
+Android  ERROR  [runtime not ready]: Error: Linking requires a build-time setting `scheme` in the project's Expo config (app.config.js or app.json) for bare or production apps. Manually providing a `scheme` property can circumvent this error. Learn more: https://docs.expo.dev/linking/into-your-app/
+Thrown from Schemes.js line 144 (expo-linking 58.0.17). Probe (native/Probe.tsx) in that app:
+executionEnvironment: bare; StoreClient constant: storeClient; appOwnership: null
+Expo Go on the emulator: versionName=58.0.7

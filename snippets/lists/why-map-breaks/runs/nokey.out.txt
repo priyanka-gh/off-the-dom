@@ -1,0 +1,4 @@
+Logs for your project will appear below.
+Android Bundled 1090ms index.ts (712 modules)
+ ERROR  Each child in a list should have a unique "key" prop.
+Check the render method of `ScrollView`. It was passed a child from App. See https://react.dev/link/warning-keys for more information.

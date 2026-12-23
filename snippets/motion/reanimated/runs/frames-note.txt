@@ -1,0 +1,1 @@
+Raw frames deleted after tracking; capture.sh recreates them. Published PNG: run 2, 1797861529964.raw, rows 420-1340.

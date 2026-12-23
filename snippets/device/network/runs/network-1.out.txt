@@ -1,0 +1,33 @@
+[net]    353 ms  globals: fetch function, XMLHttpRequest function, AbortController function, AbortSignal.timeout function, WebSocket function, navigator.onLine undefined, window.addEventListener undefined
+[net]    528 ms  NetInfo event: isConnected true, isInternetReachable true, type wifi
+[net]    529 ms  NetInfo event: isConnected true, isInternetReachable true, type wifi
+[net]    537 ms  NetInfo event: isConnected true, isInternetReachable true, type wifi
+[net]    538 ms  relative URL /hello: threw Error: fetch failed: Call to function 'NativeRequest.start' has been rejected.
+[net]    625 ms  no CORS headers: status 200, body {"hello":"world"} (86 ms)
+[net]    639 ms  server error 500: resolved, ok false, status 500 (11 ms)
+[net]    759 ms  cookie on next request: session=abc (42 ms)
+[net]    788 ms  cookie with credentials omit: (none) (28 ms)
+[net]   2813 ms  slow with AbortSignal.timeout(2000): threw Error: fetch failed: Fetch request has been canceled (2025 ms)
+[net]   4825 ms  slow with AbortController, abort after 2 s: threw Error: fetch failed: Fetch request has been canceled (2011 ms)
+[net]  34860 ms  slow 30 s, no timeout: finally (30034 ms)
+[net]  34861 ms  online tests done
+[net]  38177 ms  NetInfo event: isConnected true, isInternetReachable false, type wifi
+[net]  38178 ms  NetInfo event: isConnected false, isInternetReachable false, type none
+[net]  48300 ms  offline test: NetInfo.fetch() isConnected false, isInternetReachable false, type none; navigator.onLine undefined
+[net]  48321 ms  offline fetch: threw Error: fetch failed: java.net.ConnectException: Failed to connect to /10.0.2.2:8090 (20 ms)
+[net]  48329 ms  offline fetch to a public host: threw Error: fetch failed: java.net.UnknownHostException: Unable to resolve host "example.com": No address associated with hostname (8 ms)
+[net]  48330 ms  offline tests done
+[net]  51309 ms  NetInfo event: isConnected true, isInternetReachable false, type cellular
+[net]  51642 ms  NetInfo event: isConnected true, isInternetReachable true, type cellular
+[net]  51643 ms  NetInfo event: isConnected true, isInternetReachable true, type cellular
+[net]  54503 ms  NetInfo event: isConnected true, isInternetReachable true, type wifi
+== server
+listening on 127.0.0.1:8090
+18526 ms  GET /hello  cookie: -
+18565 ms  GET /500  cookie: -
+18580 ms  GET /setcookie  cookie: -
+18669 ms  GET /echo-cookie  cookie: session=abc
+18697 ms  GET /echo-cookie  cookie: -
+18728 ms  GET /slow?ms=10000  cookie: session=abc
+20759 ms  GET /slow?ms=10000  cookie: session=abc
+22771 ms  GET /slow?ms=30000  cookie: session=abc

@@ -1,0 +1,5 @@
+## 3b. tap the keyboard's action key (994, 2180)
+A onSubmitEditing "hi there"
+A onBlur
+   keyboard hidden
+   [mInputShown=false]

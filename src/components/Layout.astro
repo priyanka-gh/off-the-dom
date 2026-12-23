@@ -1,0 +1,203 @@
+---
+// The same layout as the browser placed it and as React Native (Yoga) placed it,
+// drawn to scale from real measurements. Every number must come from a run of
+// snippets/<part>/<chapter>/measure.mjs or similar, never from reasoning.
+import { rect } from '../lib/sketch';
+import Ink from './Ink.astro';
+
+interface Box {
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  // "sun" marks the box to look at; "outline" draws a container with no fill.
+  look?: 'sun' | 'outline';
+}
+interface Props {
+  // The area the reader expects things to fit in (a container, or the screen).
+  frame: { w: number; h: number; label?: string };
+  web: Box[];
+  native: Box[];
+  webNote?: string;
+  nativeNote?: string;
+  caption?: string;
+}
+const { frame, web, native, webNote, nativeNote, caption } = Astro.props;
+
+const PAD = 26;
+const all = [...web, ...native];
+const right = Math.max(frame.w, ...all.map((b) => b.x + Math.max(b.w, 2)));
+const bottom = Math.max(frame.h, ...all.map((b) => b.y + b.h));
+// Scale so the widest drawing is about 380 units across.
+const k = Math.min(1.6, 380 / right);
+const W = right * k + PAD * 2;
+const H = bottom * k + PAD * 2 + 30;
+
+const panels = [
+  { side: 'web', title: 'Chrome', boxes: web, note: webNote, seed: 11 },
+  { side: 'native', title: 'React Native (Yoga)', boxes: native, note: nativeNote, seed: 41 },
+].map((p) => ({
+  ...p,
+  frame: rect(PAD, PAD + 10, frame.w * k, frame.h * k, { seed: p.seed, weight: 1.6, wobble: 0.8 }),
+  shapes: p.boxes.map((b, i) => {
+    const thin = b.w * k < 3;
+    // Outlines label their right-hand end, so they do not sit on top of the box they contain.
+    // Boxes too small for their label get it just outside, to the right.
+    const fits = b.w * k >= b.label.length * 8.5 + 10;
+    const lx = b.look === 'outline' ? PAD + (b.x + b.w) * k - 8 : fits ? PAD + (b.x + b.w / 2) * k : PAD + (b.x + b.w) * k + 6;
+    const anchor = b.look === 'outline' ? 'end' : fits ? 'middle' : 'start';
+    const ly = b.look === 'outline' && b.h * k > 40 ? PAD + 10 + (b.y + b.h) * k - 10 : PAD + 10 + (b.y + b.h / 2) * k + 5;
+    return {
+      ...b,
+      thin,
+      lx,
+      ly,
+      anchor,
+      paths: thin ? [] : rect(PAD + b.x * k, PAD + 10 + b.y * k, b.w * k, b.h * k, { seed: p.seed + 7 + i * 5, fill: b.look === 'outline' ? undefined : 'hachure', weight: 2.2 }),
+      over: b.x + b.w > frame.w + 0.5,
+    };
+  }),
+}));
+---
+
+<figure class="layout wide">
+  <div class="panels">
+    {
+      panels.map((p) => (
+        <section class:list={['panel', p.side]}>
+          <h4>{p.title}</h4>
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${p.title}: ${p.boxes.map((b) => `${b.label} at x ${b.x}, y ${b.y}, ${b.w} by ${b.h}`).join('; ')}`}>
+            <Ink paths={p.frame} ink="var(--ghost)" dashed />
+            {frame.label && <text class="hand frame-label" x={PAD} y={PAD - 2}>{frame.label}</text>}
+            {p.shapes.map((s) =>
+              s.thin ? (
+                <g>
+                  <line class="zero" x1={PAD + s.x * k} x2={PAD + s.x * k} y1={PAD + 10 + s.y * k} y2={PAD + 10 + (s.y + s.h) * k} />
+                  <text class="hand zero-label" x={PAD + s.x * k + 6} y={PAD + 10 + (s.y + s.h) * k + 18}>{`${s.label}: 0 wide`}</text>
+                </g>
+              ) : (
+                <g>
+                  <Ink paths={s.paths} tone={s.look === 'sun' ? 'var(--sun)' : p.side === 'web' ? 'var(--web)' : 'var(--nat)'} />
+                  <text class="label" x={s.lx} y={s.ly} text-anchor={s.anchor}>{s.label}</text>
+                </g>
+              )
+            )}
+            {p.shapes.some((s) => s.over) && <text class="hand over" x={PAD + frame.w * k + 6} y={PAD + 4}>past the edge</text>}
+          </svg>
+          <table class="numbers">
+            <tbody>
+              {p.boxes.map((b) => (
+                <tr>
+                  <th>{b.label}</th>
+                  <td>x {b.x}</td>
+                  <td>y {b.y}</td>
+                  <td>w {b.w}</td>
+                  <td>h {b.h}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {p.note && <p class="hand note">{p.note}</p>}
+        </section>
+      ))
+    }
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .layout {
+    margin-inline: 0;
+  }
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1.5rem 2rem;
+  }
+  .panel {
+    min-width: 0;
+    padding: 1rem 1rem 0.9rem;
+    border-radius: 16px;
+    background: var(--wash);
+  }
+  h4 {
+    display: inline-block;
+    margin: 0 0 0.4rem;
+    padding: 0.16rem 0.75rem 0.22rem;
+    border-radius: 99px;
+    font-family: var(--head);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--on-bright);
+  }
+  .web h4 {
+    background: var(--web);
+  }
+  .native h4 {
+    background: var(--nat);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  text {
+    fill: var(--ink);
+  }
+  .label {
+    font-family: var(--mono);
+    font-variation-settings: 'MONO' 1, 'CASL' 1;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .frame-label {
+    font-size: 13px;
+    fill: var(--soft);
+  }
+  .over,
+  .zero-label {
+    font-size: 14px;
+    fill: var(--warn);
+  }
+  .zero {
+    stroke: var(--warn);
+    stroke-width: 3;
+  }
+  .numbers {
+    margin-top: 0.6rem;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-variation-settings: 'MONO' 1;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--soft);
+  }
+  .numbers th,
+  .numbers td {
+    border: 0;
+    padding-block: 0.12rem;
+  }
+  .numbers th {
+    padding-right: 0.8rem;
+    text-align: left;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .numbers td {
+    min-width: 0;
+    padding-right: 0.7rem;
+    white-space: nowrap;
+  }
+  .note {
+    margin: 0.5rem 0 0;
+    font-size: 1rem;
+    color: var(--soft);
+  }
+  figcaption {
+    margin-top: 0.9rem;
+    font-size: 0.95rem;
+    color: var(--soft);
+  }
+</style>

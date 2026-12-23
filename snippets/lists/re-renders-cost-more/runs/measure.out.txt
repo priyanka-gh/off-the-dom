@@ -1,0 +1,3 @@
+plain: 20 updates, rows rendered per update 140, React render 93.0 ms avg, update to next frame 148.7 ms avg
+memo: 20 updates, rows rendered per update 0, React render 6.1 ms avg, update to next frame 43.3 ms avg
+inline: 20 updates, rows rendered per update 140, React render 101.4 ms avg, update to next frame 171.5 ms avg

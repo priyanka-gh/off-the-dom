@@ -1,0 +1,1 @@
+ LOG  fixed: over 24.0 s: 37 long tasks, 4874 ms in long tasks; 95 React commits, 2710 ms rendering; 54 row renders; JS frames 35.8 per second

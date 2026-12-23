@@ -1,0 +1,132 @@
+---
+title: 'The New Architecture: JSI, Fabric and TurboModules'
+summary: "What the New Architecture changes for your code, checked on a phone: a ref to a View answered getBoundingClientRect() synchronously inside useLayoutEffect, with exactly the numbers Chrome gave for the same div. measure() called back before the effect ended. onLayout came later."
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+"The New Architecture" is the name for a rebuild of how React Native's JavaScript talks to the native side. It has three parts. **JSI** lets JavaScript hold references to native objects and call them directly, synchronously. **Fabric** is the renderer that turns your React tree into native views. **TurboModules** are native modules (camera, storage, device info) loaded through JSI. You rarely use any of them by name. What you notice is what your components can now do, and the clearest example is one every React developer knows: reading an element's size.
+
+## Is it on?
+
+The test app (`snippets/motion/new-architecture/native/NewArch.tsx`) first checks a few globals the runtime sets:
+
+<Verdict side="native" command="native/NewArch.tsx" outcome="output">
+```text
+ LOG    288 ms  new architecture flags: RN$Bridgeless=true, nativeFabricUIManager present, __turboModuleProxy absent
+```
+</Verdict>
+
+`RN$Bridgeless` is true and Fabric's UI manager is present: this Expo Go, with React Native 0.88.2, runs the New Architecture in bridgeless mode. `__turboModuleProxy` was absent. In `TurboModuleRegistry.js` (the same in 0.88.2 and 0.89.1), the registry asks that proxy first when it exists, and otherwise falls back to `NativeModules`:
+
+```js
+const turboModuleProxy = global.__turboModuleProxy;
+
+function requireModule<T extends TurboModule>(name: string): ?T {
+  if (turboModuleProxy != null) {
+    const module: ?T = turboModuleProxy(name);
+    if (module != null) {
+      return module;
+    }
+  }
+
+  const legacyModule: ?T = NativeModules[name];
+```
+
+So in this app, module lookups take the `NativeModules` path. You do not call either one yourself. Libraries do it for you.
+
+## A View ref that behaves like a DOM element
+
+The same component renders a 200 × 80 box with `transform: [{ scale: 1.5 }]`, and reads it in `useLayoutEffect`, the way you would on the web:
+
+```tsx
+const box = useRef<ComponentRef<typeof View>>(null);
+useLayoutEffect(() => {
+  const r = box.current!.getBoundingClientRect();
+  // ...
+}, []);
+```
+
+That type-checks against React Native 0.89.1's types, and it ran. The test then rendered the same component with a `div` in Chrome:
+
+<Verdict side="native" command="native/NewArch.tsx" outcome="output">
+```text
+ LOG    201 ms  render
+ LOG    289 ms  useLayoutEffect: getBoundingClientRect() = x -10, y 100, width 300, height 120
+ LOG    291 ms  useLayoutEffect: nodeName RN:View, offsetWidth 200, parent RN:View, children 1
+ LOG    306 ms  1000 synchronous getBoundingClientRect() calls took 12.6 ms
+ LOG    307 ms  measure() callback: width 300, height 120, pageX -10, pageY 100
+ LOG    308 ms  useLayoutEffect finished
+ LOG    480 ms  onLayout: width 200, height 80
+```
+</Verdict>
+
+<Verdict side="web" command="node ../motion/new-architecture/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+   36 ms  useLayoutEffect: getBoundingClientRect() = x -10, y 100, width 300, height 120
+   36 ms  useLayoutEffect: nodeName DIV, offsetWidth 200, parent DIV, children 1
+   37 ms  1000 getBoundingClientRect() calls took 1.1 ms
+```
+</Verdict>
+
+The numbers match exactly. In both, `getBoundingClientRect()` includes the transform (300 × 120, with the scaled box starting 10 points left of the padding) and `offsetWidth` does not (200). The native element also has a `nodeName` (`RN:View`), a `parentNode` and `childNodes`. React Native has been adding a read-only subset of the DOM's node APIs to native elements; the source is in `src/private/webapis/dom/nodes/`.
+
+<Says who="tab">getBoundingClientRect on a View. I did not expect that.</Says>
+<Says who="phone">It answers right away, inside your layout effect, like the browser does. It is a little slower than the browser, but there is no waiting for a callback.</Says>
+
+## Synchronous, through JSI
+
+The call is answered synchronously because of JSI. In `ReadOnlyElement.js`, the method goes straight to a native module:
+
+```js
+export function getBoundingClientRect(
+  // ...
+  const rect = NativeDOM.getBoundingClientRect(node, includeTransform);
+```
+
+`NativeDOM` is a native module that JavaScript calls directly and gets a value back from, in the same call. A thousand such calls took 7.0 and 12.6 ms in two runs on the emulator, against 1.1 ms in Chrome.
+
+The older APIs changed with it. `measure()` takes a callback, which suggests it answers later, but here it called back before `useLayoutEffect` returned, in both runs. `onLayout` is an event and arrived after the effect, 44 and 172 ms later in the two runs. It reports the layout size, 200 × 80, without the transform.
+
+| Way to read the box | When it answered | Size |
+|---|---|---|
+| `getBoundingClientRect()` in `useLayoutEffect` | immediately | 300 × 120 (with transform) |
+| `offsetWidth` | immediately | 200 (layout) |
+| `measure(callback)` | before the effect returned | 300 × 120 |
+| `onLayout` | 44 and 172 ms after the effect | 200 × 80 (layout) |
+
+<Aside title="Not checked here">
+<p>Whether a state update made from <code>useLayoutEffect</code> reaches the screen before the first frame, as it does in the browser, was not measured: catching a single frame needs better capture than this emulator allowed. iOS was not run.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A tooltip needs the size of its anchor before it positions itself. On this course's React Native, where can you read it?"
+  options={[
+    { text: 'Only in onLayout, which arrives after the first render.', why: 'onLayout works, but it came 44 and 172 ms after the layout effect in the runs.' },
+    { text: 'In useLayoutEffect, with ref.current.getBoundingClientRect(), as on the web.', correct: true, why: 'It answered immediately in the run, with the same numbers Chrome gave for a div.' },
+    { text: 'Nowhere synchronously: native layout is always asynchronous.', why: 'Under the New Architecture, getBoundingClientRect() is a synchronous JSI call.' },
+  ]}
+/>
+
+<Quiz
+  question="A box is 200 wide with <code>transform: [{ scale: 1.5 }]</code>. What do <code>getBoundingClientRect().width</code> and <code>onLayout</code> report?"
+  options={[
+    { text: '300 and 300.', why: 'onLayout reported 200: the layout size, without the transform.' },
+    { text: '300 and 200.', correct: true, why: 'getBoundingClientRect includes transforms, as in the browser; onLayout gives the layout box.' },
+    { text: '200 and 200.', why: 'getBoundingClientRect gave 300, the same as Chrome for the same div.' },
+  ]}
+/>
+
+## What to take with you
+
+- The New Architecture was on in this Expo Go: `RN$Bridgeless` was true and Fabric's UI manager was present.
+- JSI lets JavaScript call native code and get the answer in the same call.
+- A `View` ref has DOM-like methods: `getBoundingClientRect()`, `offsetWidth`, `nodeName`, `parentNode`. They gave the same numbers as Chrome for the same box.
+- Read layout in `useLayoutEffect` with `getBoundingClientRect()`. `measure()` also answered before the effect ended; `onLayout` came later and does not include transforms.

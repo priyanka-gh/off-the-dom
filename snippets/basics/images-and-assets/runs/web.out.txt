@@ -1,0 +1,4 @@
+chrome 159.0.8154.6
+photo    300 x 200  loaded=true
+svg      100 x 100  loaded=true
+missing  65.796875 x 18  loaded=false

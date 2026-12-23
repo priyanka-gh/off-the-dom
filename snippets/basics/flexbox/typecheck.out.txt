@@ -1,0 +1,3 @@
+native/Grid.tsx(5,16): error TS2322: Type '{ display: "grid"; }' is not assignable to type '____ViewStyleProp_Internal | undefined'.
+  Types of property 'display' are incompatible.
+    Type '"grid"' is not assignable to type '"contents" | "flex" | "none" | undefined'.

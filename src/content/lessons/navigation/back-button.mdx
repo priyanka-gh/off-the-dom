@@ -1,0 +1,190 @@
+---
+title: The Android back button
+summary: Android has a system back action, as a key or an edge swipe, that your app has to answer. Logged on an emulator, it popped stacks, jumped from any tab to the first, reached a BackHandler only through the hardware path, and was stopped for unsaved changes by usePreventRemove. On the first screen it left the app.
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+The browser's back button belongs to the browser. It moves through the history of URLs, and a single-page app mostly listens to it through the router. On Android, back belongs to the system: older phones have a key, and newer ones a swipe in from either edge of the screen. Every Android user presses it constantly, and your app decides what it means. iOS has no such system action. React Native's iOS `BackHandler` is a stub whose `addEventListener` does nothing, so going back there is left to the navigation views themselves, such as the header's back button.
+
+React Navigation answers back for you, with sensible defaults. This chapter logs what those defaults are, and the two ways to override them.
+
+## The test
+
+The app (`snippets/navigation/back-button/native/Back.tsx`) has three tabs. The first, Feed, has a stack with a List and three screens to open from it: a Post, an Edit screen with unsaved-changes protection, and a Locked screen that swallows the back key. `gestures.sh` presses back with `adb shell input keyevent 4` (the key code for back) and with a swipe in from the left edge. The emulator is set to gesture navigation, so that swipe is the system back gesture. After every step it prints the navigation state, with the shown screen in angle brackets.
+
+## Back pops, then goes to the first tab
+
+<Verdict side="native" command="sh gestures.sh" outcome="output">
+```text
+## open post
+      state: Feed{List, Post <Post>}, Profile, Settings <Feed>
+## back key
+      state: Feed{List <List>}, Profile, Settings <Feed>
+## open post
+      state: Feed{List, Post <Post>}, Profile, Settings <Feed>
+## edge swipe from the left
+      state: Feed{List <List>}, Profile, Settings <Feed>
+## tab-profile
+      state: Feed{List <List>}, Profile, Settings <Profile>
+## tab-settings
+      state: Feed{List <List>}, Profile, Settings <Settings>
+## back key
+      state: Feed{List <List>}, Profile, Settings <Feed>
+```
+</Verdict>
+
+The key and the edge swipe did the same thing: they popped Post off the stack. In the tabs, the user went Feed, Profile, Settings, then pressed back, and landed on **Feed**, not on Profile. The tab navigator's default is in `@react-navigation/routers`' `SwitchRouter.js`, which tabs use:
+
+```js
+backBehavior = 'firstRoute'
+```
+
+Back from any tab goes to the first one, and back from the first leaves. Pass `backBehavior="history"` to the tab navigator to go back through the tabs in the order the user visited them.
+
+## On the first screen, back leaves the app
+
+On Feed's List, with nothing left to pop, the run was:
+
+<Verdict side="native" command="back key on the first screen of the first tab" outcome="output">
+```text
+   before: host.exp.exponent/.experience.ExperienceActivity
+   after:  host.exp.exponent/.experience.HomeActivity
+```
+</Verdict>
+
+The app was replaced by Expo Go's own home screen. Its activity was still listed by `dumpsys activity`, paused, and React logged no unmount, so the app had been put in the background, not destroyed. In an earlier run, where the script went on pressing back after this point, the phone ended up on its launcher. This is in Expo Go, which hosts your app inside its own activity. A standalone build has no Expo Go home to go to; it has not been tested in this course yet.
+
+React Native's side of this is in `BackHandler.android.js`. Each back press is offered to the registered listeners, newest first, and if none of them returns `true`, React Native hands it back to Android:
+
+```js
+for (let i = _backPressSubscriptions.length - 1; i >= 0; i--) {
+  if (_backPressSubscriptions[i]?.(event)) {
+    return;
+  }
+}
+
+BackHandler.exitApp();
+```
+
+React Navigation is one of those listeners. It pops a screen or switches a tab when it can, and lets the press fall through when it cannot.
+
+## Swallowing back with BackHandler
+
+Your own listener can sit on top. The Locked screen adds one while it is focused (in `useFocusEffect`, so screens under it in the stack do not keep it) and returns `true`:
+
+```tsx
+useFocusEffect(useCallback(() => {
+  const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+    log('Locked: hardware back swallowed');
+    return true;          // handled: nothing else sees this press
+  });
+  return () => sub.remove();
+}, []));
+```
+
+<Verdict side="native" command="sh gestures.sh   (Locked screen)" outcome="output">
+```text
+## back key
+      Locked: hardware back swallowed
+## edge swipe
+      Locked: hardware back swallowed
+   on screen: text="Locked"
+## header back arrow
+      state: Feed{List <List>}, Profile, Settings <Feed>
+```
+</Verdict>
+
+The key and the gesture both reached the listener and did nothing else. But the arrow in the header still worked: it is a button in the navigator, not the system back action, so the `BackHandler` listener never saw it. `BackHandler` is for the system back action only. On iOS its `addEventListener` is an empty function that returns a `remove` that does nothing:
+
+```js
+const BackHandler: TBackHandler = {
+  exitApp: emptyFunction,
+  addEventListener(_eventName: BackPressEventName, _handler: BackPressHandler) {
+    return {
+      remove: emptyFunction,
+    };
+  },
+};
+```
+
+## Unsaved changes: usePreventRemove
+
+For the common case, a form the user should not lose by accident, React Navigation has `usePreventRemove`. It works on the navigation level, so it is not limited to the system back action, and it hands you the action that was stopped, to run later if the user confirms:
+
+```tsx
+usePreventRemove(text !== '', ({ data }) => {
+  Alert.alert('Discard changes?', 'You have unsaved text.', [
+    { text: 'Keep editing', style: 'cancel' },
+    { text: 'Discard', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+  ]);
+});
+```
+
+<Verdict side="native" command="sh gestures.sh   (Edit screen)" outcome="output">
+```text
+## open edit (nothing typed)
+## back key
+      state: Feed{List <List>}, Profile, Settings <Feed>
+## open edit
+## type hi
+## back key
+      Edit: leaving blocked by usePreventRemove (action GO_BACK)
+   dialog: text="Discard changes?" text="You have unsaved text." text="KEEP EDITING" text="DISCARD"
+## keep editing
+      Edit: kept editing
+## header back arrow
+      Edit: leaving blocked by usePreventRemove (action POP)
+## discard
+      Edit: discarded
+      state: Feed{List <List>}, Profile, Settings <Feed>
+```
+</Verdict>
+
+With nothing typed, back left as usual. Once the text changed, both the back key (a `GO_BACK` action) and the header arrow (a `POP`) were stopped, the dialog came up, and Discard ran the stopped action.
+
+<Device
+  android="/shots/navigation/back-button/discard-android.png"
+  ios="pending"
+  caption="Back pressed after typing: usePreventRemove stopped it and the screen asked first."
+/>
+
+<Says who="tab">On the web I would use a beforeunload handler for this.</Says>
+<Says who="phone">Same idea, but you get to show your own dialog, and it caught the back key and the header arrow alike.</Says>
+
+<Aside title="Not checked here">
+<p>Everything in this chapter ran on Android. How <code>usePreventRemove</code> behaves with iOS's swipe back gesture has not been run in this course yet; it waits for Xcode.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A user opens the Search tab, then Messages, then presses back. The tab navigator has default options. Where do they go?"
+  options={[
+    { text: 'Search, the tab they were on before.', why: 'That needs <code>backBehavior="history"</code>. In the run, back from Settings skipped Profile.' },
+    { text: 'The first tab.', correct: true, why: 'The default <code>backBehavior</code> is <code>firstRoute</code>. Back from Settings went to Feed, the first tab.' },
+    { text: 'Out of the app.', why: 'That happens only from the first tab, when its stack has nothing to pop.' },
+  ]}
+/>
+
+<Quiz
+  question="You block leaving a payment screen with a <code>BackHandler</code> listener that returns true. What can the user still do to leave?"
+  options={[
+    { text: 'Nothing: back is blocked.', why: 'Only the system back action goes through BackHandler.' },
+    { text: 'Tap the back arrow in the header.', correct: true, why: 'In the run, the header arrow popped the Locked screen. Use <code>usePreventRemove</code> to block every way off the screen.' },
+    { text: 'Use the edge swipe gesture.', why: 'The gesture is the system back action too. In the run it reached the listener and was swallowed.' },
+  ]}
+/>
+
+## What to take with you
+
+- Android's back key and edge swipe both went to the same handler: pop the stack, then switch to the first tab, then leave.
+- Tabs default to `backBehavior: 'firstRoute'`; use `'history'` to retrace the user's tab visits.
+- In Expo Go, back on the first screen put the app in the background; it was not destroyed.
+- `BackHandler` listeners see only the system back action. Return `true` to swallow it, and register them in `useFocusEffect`.
+- For unsaved changes, `usePreventRemove` stopped the back key and the header arrow alike, and handed over the action to run on confirm.

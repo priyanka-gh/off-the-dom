@@ -1,0 +1,4 @@
+chrome 159.0.8154.6, devicePixelRatio 2.625, viewport 411 x 838
+padding: 16px around 100 x 20   w=132 h=52
+width: 50vw                     w=205.5 h=20
+line-height 1.5 at 16px font    w=379 h=48, computed line-height 24px

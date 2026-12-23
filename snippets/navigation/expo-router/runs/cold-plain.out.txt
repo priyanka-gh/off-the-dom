@@ -1,0 +1,5 @@
+## cold deep link /--/post/8 (native)
+      Post mounted with params {"id":"8"} (id is a string)
+      path: /post/8
+## back key
+   top activity: /.NexusLauncherActivity

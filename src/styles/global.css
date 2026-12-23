@@ -1,0 +1,349 @@
+@import '@fontsource-variable/bricolage-grotesque/standard.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
+@import '@fontsource-variable/recursive/full.css';
+@import '@fontsource-variable/shantell-sans/index.css';
+
+/* Colour carries meaning here: violet is always web React, tangerine is always
+   React Native, yellow marks the one thing to look at. On the thread diagrams,
+   sky is the JavaScript thread and mint is the UI thread. Nothing else gets a colour. */
+:root {
+  --page: #fbf9f4;
+  --ink: #201d26;
+  --soft: #686370;
+  --wash: #f2eee5;
+  --line: #e3ddcf;
+  --web: #a993ff;
+  --web-deep: #5b3fd6;
+  --web-wash: #eee9ff;
+  --nat: #ff9a4d;
+  --nat-deep: #bf540b;
+  --nat-wash: #ffeadb;
+  --warn: #e0412f;
+  --sun: #ffd23f;
+  --sun-wash: #fdf0c2;
+  --marker: #ffd23f;
+  --leaf: #2fa67a;
+  --ghost: #b8b3bd;
+  --js-lane: #9fd8ff;
+  --ui-lane: #9fe6c3;
+  /* Text that sits on a bright fill stays dark in both themes. */
+  --on-bright: #201d26;
+
+  --head: 'Bricolage Grotesque Variable', 'Arial Narrow', sans-serif;
+  --body: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --mono: 'Recursive Variable', ui-monospace, Menlo, monospace;
+  --hand: 'Shantell Sans Variable', 'Comic Sans MS', cursive;
+
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --measure: 680px;
+  --figure: 920px;
+  color-scheme: light;
+}
+
+/* Light is the default for everyone. Dark is opt-in from the toggle. */
+:root[data-theme='dark'] {
+  --page: #1b1a1d;
+  --ink: #f2f0ea;
+  --soft: #a8a4ad;
+  --wash: #252428;
+  --line: #3a383f;
+  --web-deep: #c2b4ff;
+  --web-wash: #2a2347;
+  --nat-deep: #ffb47a;
+  --nat-wash: #45291a;
+  --warn: #ff7a6b;
+  --sun-wash: #3b3211;
+  --marker: #7a5c00;
+  --leaf: #5fd0a3;
+  --ghost: #5d5a63;
+  --js-lane: #245a80;
+  --ui-lane: #22664a;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 4.5rem;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1.1875rem;
+  line-height: 1.63;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--head);
+  font-stretch: 85%;
+  line-height: 1.05;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--web-deep);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--mono);
+  font-variation-settings: 'MONO' 1, 'CASL' 0.6;
+  font-variant-ligatures: none;
+}
+code {
+  font-size: 0.92em;
+}
+:not(pre) > code {
+  background: var(--wash);
+  padding: 0.08em 0.36em;
+  border-radius: 5px;
+  /* Long names and paths break rather than push a phone-width page sideways. */
+  overflow-wrap: anywhere;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* The one button style: a chunky pill that presses down. */
+.btn {
+  display: inline-block;
+  padding: 0.6rem 1.25rem 0.66rem;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: var(--page);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-family: var(--head);
+  font-weight: 650;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn.sun {
+  background: var(--sun);
+  color: var(--on-bright);
+}
+
+.hand {
+  font-family: var(--hand);
+  font-weight: 500;
+}
+
+/* Hand-drawn shapes (see src/lib/sketch.ts). */
+.sk-ink {
+  fill: none;
+  stroke: var(--sk-ink, var(--ink));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sk-fill {
+  fill: var(--sk-tone, var(--wash));
+  stroke: none;
+}
+.sk-hatch {
+  fill: none;
+  stroke: var(--sk-tone, var(--soft));
+}
+:root[data-theme='dark'] .sk-fill {
+  fill-opacity: 0.85;
+}
+
+/* Syntax highlighting: Shiki writes both palettes as variables on every span. */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+}
+:root[data-theme='dark'] .astro-code,
+:root[data-theme='dark'] .astro-code span {
+  color: var(--shiki-dark);
+}
+
+pre.astro-code {
+  margin: 0;
+  padding: 1rem 1.2rem;
+  background: var(--wash) !important;
+  border-radius: 14px;
+  overflow-x: auto;
+  font-size: 1rem;
+  line-height: 1.62;
+  tab-size: 4;
+}
+
+/* Chapter prose: text keeps to the reading measure, and figures marked .wide
+   run on to the right of it, as wide as the column allows. */
+.prose > * {
+  max-width: var(--measure);
+  margin-block: 0;
+}
+.prose > * + * {
+  margin-top: 1.4rem;
+}
+.prose > .wide {
+  max-width: var(--figure);
+  margin-block: 2.5rem;
+}
+.prose {
+  counter-reset: section;
+}
+.prose > h2 {
+  counter-increment: section;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 2.1rem;
+  font-weight: 750;
+  margin-top: 4.5rem;
+  padding-top: 2.2rem;
+  border-top: 2px dashed var(--line);
+  scroll-margin-top: 4.5rem;
+}
+.prose > h2::before {
+  content: counter(section);
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: var(--sun);
+  color: var(--on-bright);
+  font-size: 1.15rem;
+  font-stretch: 100%;
+  transform: translateY(-0.2rem) rotate(-4deg);
+}
+.prose > h3 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-top: 2.6rem;
+}
+.prose > pre.astro-code {
+  margin-block: 1.7rem;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.3rem;
+}
+.prose li + li {
+  margin-top: 0.5rem;
+}
+.prose li::marker {
+  color: var(--nat-deep);
+  font-weight: 700;
+}
+.prose mark {
+  background: linear-gradient(transparent 52%, var(--marker) 52%, var(--marker) 92%, transparent 92%);
+  color: inherit;
+}
+
+/* Tables: reference material such as the cheat sheet. Wide ones scroll sideways. */
+.prose > table {
+  width: 100%;
+  max-width: var(--figure);
+  border-collapse: collapse;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.prose th {
+  font-family: var(--head);
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 2px solid var(--ink);
+}
+.prose th,
+.prose td {
+  padding: 0.55rem 1.1rem 0.55rem 0;
+  vertical-align: top;
+}
+.prose td {
+  border-bottom: 2px dashed var(--line);
+}
+.prose td code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 46rem) {
+  .prose > table {
+    display: block;
+    overflow-x: auto;
+  }
+  .prose td {
+    min-width: 9rem;
+  }
+}
+
+.prose > pre.astro-code[data-run] {
+  margin-bottom: 0;
+}
+.prose > .run-link {
+  display: block;
+  width: fit-content;
+  margin-top: 0.45rem;
+  font-size: 1rem;
+  color: var(--nat-deep);
+  transform: rotate(-1deg);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* An enlarged crop of a device screenshot. */
+figure.closeup { margin: 1.5rem 0; }
+figure.closeup img { display: block; max-width: 100%; height: auto; border: 1.5px solid var(--line, currentColor); border-radius: 12px; }
+figure.closeup figcaption { margin-top: .5rem; font-size: .9rem; opacity: .8; }

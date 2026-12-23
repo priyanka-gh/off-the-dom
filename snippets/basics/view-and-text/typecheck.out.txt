@@ -1,0 +1,2 @@
+native/ColorOnView_fails.tsx(6,20): error TS2353: Object literal may only specify known properties, and 'color' does not exist in type 'Readonly<Partial<ViewStyle>> | readonly StyleProp<Readonly<Partial<ViewStyle>>>[]'.
+native/FontOnView_fails.tsx(6,20): error TS2353: Object literal may only specify known properties, and 'fontFamily' does not exist in type 'Readonly<Partial<ViewStyle>> | readonly StyleProp<Readonly<Partial<ViewStyle>>>[]'.

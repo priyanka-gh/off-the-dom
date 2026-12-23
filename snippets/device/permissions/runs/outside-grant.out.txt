@@ -1,0 +1,6 @@
+Error: specified flag one-time is not one of [review-required, revoked-compat, revoke-when-requested, user-fixed, user-set]
+Error: specified flag one-time is not one of [review-required, revoked-compat, revoke-when-requested, user-fixed, user-set]
+   os: android.permission.ACCESS_FINE_LOCATION: granted=true, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|ONE_TIME|524288]
+[perm]    394 ms  app started
+[perm]    411 ms  AppState active
+[perm]    455 ms  check: status granted, granted true, canAskAgain true, accuracy fine; PermissionsAndroid fine true

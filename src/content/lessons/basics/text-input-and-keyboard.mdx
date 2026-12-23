@@ -1,0 +1,214 @@
+---
+title: Text input and the keyboard
+summary: TextInput hands you a string instead of an event, Enter has no form to submit, the keyboard can cover the very input you are typing in, and inside a ScrollView the first tap on a button only closes the keyboard.
+minutes: 14
+---
+
+import Compare from '../../../components/Compare.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web the keyboard belongs to the user, not to your page. On a phone it is part of the screen: it slides up over your layout, takes about a third of it, and decides some things about taps for you. `TextInput` itself is the easy part. This chapter types into it, submits it, and then measures what the keyboard does to everything around it.
+
+## onChange becomes onChangeText
+
+<Compare webSays="an event, e.target.value" nativeSays="the string itself">
+<Fragment slot="web">
+```tsx
+export function Name() {
+  const [name, setName] = useState('');
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); save(name); }}>
+      <input value={name} onChange={(e) => setName(e.target.value)} />
+    </form>
+  );
+}
+```
+</Fragment>
+<Fragment slot="native">
+```tsx
+import { TextInput } from 'react-native';
+
+export function Name() {
+  const [name, setName] = useState('');
+  return (
+    <TextInput
+      value={name}
+      onChangeText={setName}
+      onSubmitEditing={() => save(name)}
+    />
+  );
+}
+```
+</Fragment>
+</Compare>
+
+A controlled input works the way you know: `value` plus a change handler. The handler gets the new text as a plain string, so `setName` can be passed straight in. (`onChange` exists too, with the text in `e.nativeEvent.text`, but there is no `e.target.value`.) There is no `<form>` and no submit event; the keyboard's action key calls `onSubmitEditing` on the input itself.
+
+The runs below were made in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator, typing with `adb shell input text` and tapping with `adb shell input tap` (`snippets/basics/text-input-and-keyboard/gestures.sh`). Input A is the controlled input above, with every event logged:
+
+<Verdict side="native" command="sh gestures.sh   # tap A, type 'hi there'" outcome="output">
+```text
+A onFocus
+   keyboard shown
+A onChangeText "h"
+A onChangeText "hi"
+A onChangeText "hi "
+A onChangeText "hi t"
+A onChangeText "hi th"
+A onChangeText "hi the"
+A onChangeText "hi ther"
+A onChangeText "hi there"
+```
+</Verdict>
+
+One call per character, each with the whole text so far, just like the browser's `input` event in the same test in Chrome:
+
+<Verdict side="web" command="node ../basics/text-input-and-keyboard/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6, touch emulation
+## type "hi" into A, then press Enter
+A input "h"
+A input "hi"
+form submit
+## tap B, then tap Save once
+B blur
+Save click
+```
+</Verdict>
+
+## Enter submits the input, and closes the keyboard
+
+Then the keyboard's action key, the ✓ at its bottom right, was tapped:
+
+<Verdict side="native" command="sh submit-key.sh   # tap the keyboard's action key" outcome="output">
+```text
+A onSubmitEditing "hi there"
+A onBlur
+   keyboard hidden
+```
+</Verdict>
+
+The input submitted, lost focus, and the keyboard went away. That is the default for a single-line input. The `submitBehavior` prop's documentation in React Native 0.89.1 lists the choices: `'blurAndSubmit'` (the single-line default), `'submit'` ("will only send a submit event and not blur the input", for a chat box where you send several messages), and `'newline'` (the multiline default, where the key adds a line and never submits).
+
+<Aside title="Run it the way a user would">
+<p>The first version of this run pressed Enter with <code>adb shell input keyevent 66</code>, a hardware key event, not the on-screen key. Twice in a row, input A submitted, blurred, and then received <code>onFocus</code> again with the keyboard hidden. Tapping the on-screen key, as above, did not do that. A test that drives a phone has to drive it the way a person does, or it measures the test instead of the app.</p>
+</Aside>
+
+## The keyboard covers your input
+
+A chat screen puts its input at the bottom. `KeyboardCover.tsx` is exactly that: a full-screen view with the input pushed down by `marginTop: 'auto'`. It logs the root view's height, the keyboard's position, and where the input is. The input was then tapped:
+
+<Verdict side="native" command="npx expo start --android   # KeyboardCover.tsx" outcome="output">
+```text
+ LOG  root view height 914.3
+ LOG  focused; input at y=789.7 to 846.5
+ LOG  keyboardDidShow: height 312.4, top at y=577.9
+ LOG  input now at y=789.7 to 846.5
+```
+</Verdict>
+
+The keyboard's top edge is at 577.9. The input is at 789.7 to 846.5, entirely underneath it. Nothing moved and nothing resized: the root view kept its 914.3 and logged no new layout. You can type, but you cannot see what you are typing.
+
+On the web, keeping a focused input visible is the browser's job. In React Native, as this run shows, it is yours. The usual fix is `KeyboardAvoidingView`, which watches the keyboard and makes room. `KeyboardAvoid.tsx` is the same screen inside `<KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>`:
+
+<Verdict side="native" command="npx expo start --android   # KeyboardAvoid.tsx" outcome="output">
+```text
+ LOG  root view height 914.3
+ LOG  focused; input at y=789.7 to 846.5
+ LOG  keyboardDidShow: height 312.4, top at y=577.9
+ LOG  root view height 577.9
+ LOG  input now at y=453.3 to 510.1
+```
+</Verdict>
+
+The screen shrank to 577.9, exactly the keyboard's top edge, and the input moved up to sit just above it.
+
+<Device
+  shots={[
+    { label: 'without', src: '/shots/basics/text-input-and-keyboard/covered-android.png' },
+    { label: 'KeyboardAvoidingView', src: '/shots/basics/text-input-and-keyboard/avoiding-android.png' },
+  ]}
+  caption="The same screen with the input focused, on the Android emulator. Left: the input is under the keyboard. Right: the screen has shrunk and the input sits above it. Not yet run on iOS."
+/>
+
+<Says who="tab">On the web I never had to move my input out of the keyboard's way. Why do I have to wrap my screen in something?</Says>
+<Says who="phone">The browser owns the page and can move it. Here your layout is yours: I draw the keyboard on top of it and tell you how tall it is. Deciding what moves out of the way is your job, and KeyboardAvoidingView is the usual way to do it.</Says>
+
+## The first tap only closes the keyboard
+
+The second screen (`KeyboardTaps.tsx`) has two `ScrollView`s, each holding an input and a Save button. They differ in one prop. Input B was tapped, then Save B, then Save B again:
+
+<Verdict side="native" command="sh gestures.sh   # steps 4 to 6" outcome="output">
+```text
+## 4. tap input B (ScrollView, default)
+   keyboard shown
+
+## 5. tap Save B, once
+B onBlur
+   keyboard hidden
+
+## 6. tap Save B again
+B Save onPress
+```
+</Verdict>
+
+The first tap on Save B did not press it. It closed the keyboard and blurred the input, and only the second tap reached the button. In Chrome, the same tap blurred the input and clicked the button at once. On a form, this is the bug where users tap Save, the keyboard disappears, and nothing is saved.
+
+It is documented behaviour. The `keyboardShouldPersistTaps` prop on `ScrollView`, in React Native 0.89.1's own words:
+
+```text
+- 'never', tapping outside of the focused text input when the keyboard
+  is up dismisses the keyboard. When this happens, children will not receive the tap.
+- 'always', the keyboard will not dismiss automatically, and the scroll view will not
+  catch taps, but children of the scroll view can catch taps.
+- 'handled', the keyboard will not dismiss automatically when the tap was handled by
+  children, (or captured by an ancestor).
+
+@default 'never'
+```
+
+The second `ScrollView` sets `keyboardShouldPersistTaps="handled"`:
+
+<Verdict side="native" command="sh gestures.sh   # steps 7 and 8" outcome="output">
+```text
+## 7. tap input C (ScrollView, keyboardShouldPersistTaps=handled)
+   keyboard shown
+
+## 8. tap Save C, once
+C Save onPress
+```
+</Verdict>
+
+The first tap pressed the button, and the keyboard stayed up. If the button should also close the keyboard, call `Keyboard.dismiss()` in its `onPress`. Set `"handled"` on every `ScrollView` and `FlatList` that holds a form. Both runs of this script gave the same logs, line for line.
+
+## Check yourself
+
+<Quiz
+  question="A sign-up form is inside a <code>ScrollView</code> with no extra props. A user types their email, then taps Create account. What happens?"
+  options={[
+    { text: 'The account is created, as in a browser.', why: 'In Chrome the same tap blurred the input and clicked the button. In a default <code>ScrollView</code> it does not reach the button.' },
+    { text: 'The keyboard closes, and the button is not pressed until a second tap.', correct: true, why: '<code>keyboardShouldPersistTaps</code> defaults to <code>&#39;never&#39;</code>: a tap outside the input closes the keyboard and children do not receive it. Set it to <code>&quot;handled&quot;</code>.' },
+    { text: 'The button is pressed and the keyboard stays open.', why: 'That is what <code>&quot;handled&quot;</code> did. The default is different.' },
+  ]}
+/>
+
+<Quiz
+  question="A chat screen's input is at the bottom, and the user taps it. On the Android emulator, with no special handling, what did the screen do?"
+  options={[
+    { text: 'It scrolled the input into view above the keyboard.', why: 'Nothing moved: the input stayed at y=789.7, under a keyboard whose top was at 577.9.' },
+    { text: 'Nothing. The keyboard covered the input.', correct: true, why: 'The root view kept its full height. Wrapping the screen in <code>KeyboardAvoidingView</code> with <code>behavior=&quot;padding&quot;</code> shrank it to the keyboard\'s edge.' },
+    { text: 'It shrank the whole app to fit above the keyboard.', why: 'Only with <code>KeyboardAvoidingView</code>. Without it, the root view stayed 914.3 tall.' },
+  ]}
+/>
+
+## What to take with you
+
+- `onChangeText` gives you the string. `value` plus `onChangeText` is a controlled input.
+- There is no form. The keyboard's action key calls `onSubmitEditing`, and by default a single-line input then blurs and the keyboard closes. `submitBehavior` changes that.
+- The keyboard is drawn over your layout. An input near the bottom ends up underneath it unless you wrap the screen in `KeyboardAvoidingView`.
+- In a `ScrollView`, the first tap outside the input only closes the keyboard. Use `keyboardShouldPersistTaps="handled"` on anything that holds a form.
+- When you test with tools, drive the phone the way a person would. A key event and a tap on the keyboard's key did not do the same thing.

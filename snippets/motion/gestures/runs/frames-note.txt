@@ -1,0 +1,1 @@
+Raw frames deleted; drag.sh recreates them. Published PNG: run 3 during-block frame, rows 420-1340.

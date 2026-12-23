@@ -1,0 +1,6 @@
+      prefixes: otd:/// and exp://<lan-ip>:8081/--/
+      initial URL: exp://<lan-ip>:8081/--/post/7
+      Post opened with id "7" (string)
+      ready, first state: Post {"id":"7"}
+## back key
+   top activity: /.NexusLauncherActivity

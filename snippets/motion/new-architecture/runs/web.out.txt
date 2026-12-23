@@ -1,0 +1,4 @@
+chrome 159.0.8154.6
+   36 ms  useLayoutEffect: getBoundingClientRect() = x -10, y 100, width 300, height 120
+   36 ms  useLayoutEffect: nodeName DIV, offsetWidth 200, parent DIV, children 1
+   37 ms  1000 getBoundingClientRect() calls took 1.1 ms

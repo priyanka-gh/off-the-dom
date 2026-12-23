@@ -1,0 +1,1 @@
+ ERROR  Style property 'width' is not supported by native animated module

@@ -1,0 +1,25 @@
+chrome 159.0.8154.6, touch emulation
+
+## tap (50 ms)
+pointerover +0 ms
+pointerdown +1 ms
+touchstart +4 ms
+pointerup +61 ms
+touchend +61 ms
+mouseover +68 ms
+mousedown +69 ms
+mouseup +72 ms
+click +72 ms
+after lifting the finger: :hover=false, background rgb(255, 165, 0)
+
+## hold (1000 ms)
+pointerover +0 ms
+pointerdown +0 ms
+touchstart +0 ms
+pointerup +1006 ms
+touchend +1006 ms
+mousedown +1008 ms
+mouseup +1008 ms
+click +1008 ms
+after lifting the finger: :hover=false, background rgb(255, 165, 0)
+

@@ -1,0 +1,226 @@
+---
+title: Pressable, touch and no hover
+summary: What a tap turns into, measured in milliseconds. Why onPress can fire before onPressOut, how long a long press is, what cancels a press, how to make a small target easy to hit, and why hover never comes.
+minutes: 14
+---
+
+import Compare from '../../../components/Compare.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+A mouse can hover, click and right-click, and the web was built around it. A finger cannot hover, covers what it touches, and often lands a little off. React Native's answer is `Pressable`, a wrapper that turns touches into a small set of events. This chapter taps, holds and slides a finger across it on a phone, and logs each event with the time it fired.
+
+## onClick becomes onPress
+
+<Compare webSays="any element, onClick" nativeSays="a Pressable, onPress">
+<Fragment slot="web">
+```tsx
+export function Save({ onSave }: { onSave: () => void }) {
+  return (
+    <button className="save" onClick={onSave}>
+      Save
+    </button>
+  );
+}
+```
+</Fragment>
+<Fragment slot="native">
+```tsx
+import { Pressable, Text } from 'react-native';
+
+export function Save({ onSave }: { onSave: () => void }) {
+  return (
+    <Pressable
+      onPress={onSave}
+      style={({ pressed }) => ({
+        padding: 16,
+        borderRadius: 12,
+        backgroundColor: pressed ? '#bf540b' : '#ff9a4d',
+      })}
+    >
+      <Text>Save</Text>
+    </Pressable>
+  );
+}
+```
+</Fragment>
+</Compare>
+
+The chapter on View and Text showed that `onClick` on a `View` did not fire when tapped. `Pressable` is the component for anything a finger presses. React Native also has a ready-made `Button`, but it cannot be styled the way a web button can: it takes a `title` and a `color`, and the type checker rejects `style`:
+
+<Verdict side="native" command="tsc -p ." outcome="error">
+```text
+native/ButtonStyle_fails.tsx(5,48): error TS2322: Type '{ title: string; onPress: () => void; style: { borderRadius: number; padding: number; }; }' is not assignable to type 'IntrinsicAttributes & Omit<ButtonProps, "ref"> & { ref?: Ref<ReactNativeElement | TouchableNativeFeedback> | undefined; }'.
+  Property 'style' does not exist on type 'IntrinsicAttributes & Omit<ButtonProps, "ref"> & { ref?: Ref<ReactNativeElement | TouchableNativeFeedback> | undefined; }'.
+```
+</Verdict>
+
+So most apps build their buttons from `Pressable`, as above.
+
+## How the runs were made
+
+The test screen (`snippets/basics/pressable-and-touch/native/DevicePress.tsx`) has a large button A, two small 40 by 40 squares B and C, a disabled button D, and a scrolling list of rows. Every `Pressable` logs `onPressIn`, `onPressOut`, `onPress`, `onLongPress`, `onHoverIn` and `onHoverOut`, with the time since its own `onPressIn`. The runs were made in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator. The gestures were sent with `adb shell input`, from a script (`gestures.sh`) that finds each element on screen through the accessibility tree. The whole script was run twice, each time on a freshly started app; the timings below are from the first run, and the second was within 20 ms of it everywhere.
+
+## A tap is three events, not one
+
+<Verdict side="native" command="sh gestures.sh   # 1. tap A" outcome="output">
+```text
+A          onPressIn    +0 ms
+A          onPress      +5 ms
+A          onPressOut   +141 ms
+```
+</Verdict>
+
+Read the order. `onPress` came before `onPressOut`, 136 ms before it. The finger was down for only a few milliseconds, as an `adb` tap is, and yet `onPressOut` waited until 141 ms. The reason is in React Native's `Pressability.js`, which every `Pressable` uses. When the finger lifts, it decides how long to hold back `onPressOut` (0.89.1; the same in 0.88.2):
+
+```js
+const minPressDuration = normalizeDelay(
+  this._config.minPressDuration,
+  0,
+  DEFAULT_MIN_PRESS_DURATION,
+);
+const pressDuration = Date.now() - (this._touchActivateTime ?? 0);
+const delayPressOut = Math.max(
+  minPressDuration - pressDuration,
+  normalizeDelay(this._config.delayPressOut),
+);
+```
+
+`DEFAULT_MIN_PRESS_DURATION` is 130. A press is kept "in" for at least 130 ms, so a quick tap still shows its pressed style long enough to be seen. `onPress` is not held back, so on any tap shorter than 130 ms it arrives first. If your `onPressOut` resets something that `onPress` relies on, quick taps will run them in the order you did not expect.
+
+For comparison, here is a 50 ms tap on a `<button>` in the test machine's Chrome, with touch emulation and the touches sent the way a phone sends them:
+
+<Verdict side="web" command="node ../basics/pressable-and-touch/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6, touch emulation
+
+## tap (50 ms)
+pointerover +0 ms
+pointerdown +1 ms
+touchstart +4 ms
+pointerup +61 ms
+touchend +61 ms
+mouseover +68 ms
+mousedown +69 ms
+mouseup +72 ms
+click +72 ms
+```
+</Verdict>
+
+The browser fires pointer and touch events, then pretends a mouse was used (`mouseover`, `mousedown`, `mouseup`) so that pages written for a mouse still work, and fires `click` last. React Native has no mouse to pretend with. You get the press events and nothing else.
+
+## Pressed is a state you style
+
+There is no `:active`. Instead, `style` and `children` can be functions that receive `{ pressed }`, and React Native re-renders the `Pressable` when that changes. Button A uses both: a darker background, white text and a different label while pressed. This screenshot was taken 0.8 seconds into a 2-second hold:
+
+<figure class="closeup">
+  <img src="/shots/basics/pressable-and-touch/pressed-android.png" alt="Button A in its pressed state: dark orange background with white text reading A: pressed. Below it, the small violet and blue squares B and C." width="540" height="113" />
+  <figcaption>Button A while held, on the Android emulator.</figcaption>
+</figure>
+
+## A long press takes 500 ms, and replaces the press
+
+<Verdict side="native" command="sh gestures.sh   # 2. hold A for 1000 ms" outcome="output">
+```text
+A          onPressIn    +0 ms
+A          onLongPress  +522 ms
+A          onPressOut   +1019 ms
+```
+</Verdict>
+
+`onLongPress` fired 522 ms after the finger went down, while it was still down. The default is `DEFAULT_LONG_PRESS_DELAY_MS = 500` in `Pressability.js`, and the prop `delayLongPress` changes it. When the finger lifted, `onPress` did not fire. That is also in `Pressability.js`: when the finger lifts, `onPress` is skipped if the press had become a long press and an `onLongPress` handler exists.
+
+```js
+const isPressCanceledByLongPress =
+  onLongPress != null && prevState === 'RESPONDER_ACTIVE_LONG_PRESS_IN';
+```
+
+So a `Pressable` with both handlers does one or the other, never both. Without an `onLongPress` handler, a long hold ends in an ordinary `onPress`.
+
+## Sliding off cancels the press
+
+<Verdict side="native" command="sh gestures.sh   # 3. press A, slide 500 px down, lift" outcome="output">
+```text
+A          onPressIn    +0 ms
+A          onPressOut   +253 ms
+```
+</Verdict>
+
+The finger went down on A, slid down well past it, and lifted there. `onPressOut` fired as it left, and `onPress` never did. This is the same escape hatch a desktop button has: if you press by mistake, drag away before letting go. React Native lets the finger wander a little before it counts as gone: `Pressability.js` sets a default of 20 points to the left, right and top and 30 below (`DEFAULT_PRESS_RECT_OFFSETS`), and the prop `pressRetentionOffset` changes it.
+
+## Scrolling wins over pressing
+
+<Verdict side="native" command="sh gestures.sh   # 7. swipe up 400 px starting on row 3" outcome="output">
+```text
+row 3      onPressIn    +0 ms
+row 3      onPressOut   +152 ms
+```
+</Verdict>
+
+The swipe started on row 3, so row 3 got `onPressIn`. Then the list started scrolling, took over the touch, and the press ended without an `onPress`. That is the behaviour you want, since nobody means to open a row by scrolling past it. It comes from the `cancelable` option, documented in `Pressability.js` as "Whether a press gesture can be interrupted by a parent gesture such as a scroll event. Defaults to true."
+
+Notice that `onPressIn` did fire, so a row's pressed style can flash for a moment as a scroll begins. Do not start work in `onPressIn` that only makes sense if the press completes.
+
+<Says who="tab">On the web I never had to think about any of this. A click is a click.</Says>
+<Says who="phone">A click comes from a mouse, which is precise and cannot scroll the page by dragging. A finger does both at once, so I have to decide what each touch was, and sometimes I change my mind halfway through.</Says>
+
+## Make small targets bigger than they look
+
+A finger is much less precise than a pointer. B and C are both 40 by 40 squares. B has `hitSlop={24}`, which extends its touch area by 24 points on every side without changing how it looks or how it is laid out. C has none. Each was tapped 16 points (42 pixels) to the right of its edge:
+
+<Verdict side="native" command="sh gestures.sh   # 4 and 5" outcome="output">
+```text
+## 4. tap 16 units (42 px) right of B's edge (B has hitSlop 24)
+B slop     onPressIn    +0 ms
+B slop     onPress      +1 ms
+B slop     onPressOut   +134 ms
+
+## 5. tap 16 units (42 px) right of C's edge (C has no hitSlop)
+(nothing logged)
+```
+</Verdict>
+
+The tap that missed B still pressed it. The same tap beside C did nothing. Use `hitSlop` for icons, close buttons and anything else smaller than a fingertip.
+
+## Disabled means silent
+
+Button D has `disabled`. Tapping it logged nothing at all, not even `onPressIn`. Unlike a disabled `<button>` on the web, `Pressable` gives it no disabled look of its own: the grey in the screenshot is a style the test set. Style the disabled state yourself.
+
+## There is no hover
+
+`Pressable` does have `onHoverIn` and `onHoverOut`, typed as mouse events. They are for pointers: a mouse, a trackpad or a stylus. Across every gesture in both runs, which were all touches, neither of them fired once. Nothing on a touch screen is ever "hovered".
+
+So anything a web design hides behind hover has to move somewhere a finger can reach: a tooltip becomes a long press or a tap, a menu that opens on hover opens on press, and an action that only appears on hover has to be visible all the time.
+
+## Check yourself
+
+<Quiz
+  question="A quick tap lands on a <code>Pressable</code> that logs all three press events. In what order do they arrive?"
+  options={[
+    { text: '<code>onPressIn</code>, <code>onPressOut</code>, <code>onPress</code>, like mousedown, mouseup, click.', why: 'That is the web order. In the run, <code>onPressOut</code> came last, at 141 ms.' },
+    { text: '<code>onPressIn</code>, <code>onPress</code>, <code>onPressOut</code>.', correct: true, why: 'A press stays &quot;in&quot; for at least 130 ms (<code>DEFAULT_MIN_PRESS_DURATION</code>), so <code>onPressOut</code> is held back. <code>onPress</code> is not, and arrives first.' },
+    { text: 'Only <code>onPress</code>: a tap too short to count as a press-in skips the other two.', why: 'All three fired on a tap of a few milliseconds. <code>Pressability.js</code> even activates and deactivates a press that never got the chance to.' },
+  ]}
+/>
+
+<Quiz
+  question="A list row has both <code>onPress</code> (open) and <code>onLongPress</code> (select). The user holds a row for one second and lets go. What runs?"
+  options={[
+    { text: '<code>onLongPress</code>, then <code>onPress</code> when the finger lifts.', why: 'With an <code>onLongPress</code> handler, a press that became a long press does not end in <code>onPress</code>.' },
+    { text: 'Only <code>onLongPress</code>, after 500 ms, while the finger is still down.', correct: true, why: 'It fired at 522 ms in the run, and lifting the finger did not fire <code>onPress</code>.' },
+    { text: 'Only <code>onPress</code>, when the finger lifts.', why: 'Without an <code>onLongPress</code> handler that would be right. With one, the hold becomes a long press.' },
+  ]}
+/>
+
+## What to take with you
+
+- Use `Pressable` and `onPress` for anything a finger presses. `Button` cannot be styled; build your own.
+- A tap is `onPressIn`, `onPress`, `onPressOut`. A press stays "in" for at least 130 ms, so on a quick tap `onPress` fires before `onPressOut`.
+- Pressed styles come from `style={({ pressed }) => ...}`. There is no `:active`.
+- A hold of 500 ms is a long press. With an `onLongPress` handler it replaces `onPress`.
+- Sliding off the button or starting a scroll cancels the press, but `onPressIn` may already have fired.
+- `hitSlop` makes a small target easier to hit without changing its layout.
+- `disabled` silences every event and changes nothing visually.
+- Touch has no hover. Move hover-only UI somewhere a finger can reach.

@@ -1,0 +1,3 @@
+snippets/basics/styles-without-css/native/Units_fails.tsx(17,13): error TS2322: Type '{ fontSize: string; lineHeight: number; fontWeight: 600; }' is not assignable to type '____TextStyleProp_Internal | undefined'.
+  Types of property 'fontSize' are incompatible.
+    Type 'string' is not assignable to type 'number'.

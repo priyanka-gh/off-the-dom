@@ -1,0 +1,353 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Morph from '../components/Morph.astro';
+import Says from '../components/Says.astro';
+import Tab from '../components/Tab.astro';
+import Phone from '../components/Phone.astro';
+import Ink from '../components/Ink.astro';
+import Footer from '../components/Footer.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import { site } from '../data/curriculum';
+import { curve, polyline } from '../lib/sketch';
+import { parts, allLessons } from '../data/curriculum';
+
+const written = new Set((await getCollection('lessons')).map((l) => l.id));
+const first = allLessons.find((l) => written.has(l.slug));
+
+// A scribbled arrow from the intro down towards the demo.
+const arrow = [
+  ...curve([[12, 6], [30, 40], [70, 62], [118, 66]], { seed: 21, weight: 2.4, wobble: 1.4 }),
+  ...polyline([[102, 52], [120, 66], [100, 78]], { seed: 22, weight: 2.4 }),
+];
+---
+
+<Base>
+  <header class="strip">
+    <a class="home" href="/">{site.name}</a>
+    <a href="#course">The course</a>
+    <ThemeToggle />
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="words">
+        <p class="hand tag">a free course for React developers</p>
+        <h1>React Native, from the <mark>browser down.</mark></h1>
+        <p class="lede">
+          You already write React. Components, hooks and state carry straight over. What does not is
+          everything the browser was quietly doing for you: the DOM, CSS, the URL bar, one forgiving
+          thread. This course starts there, and shows each React Native idea next to the web React you
+          would have written instead.
+        </p>
+        <p class="actions">
+          {first && <a class="btn sun" href={`/learn/${first.slug}/`}>Start reading</a>}
+          <a href="#course">See the whole course</a>
+        </p>
+      </div>
+      <div class="cast" aria-hidden="true">
+        <Tab size={150} />
+        <Phone size={150} />
+      </div>
+    </section>
+
+    <section class="chat">
+      <Says who="tab">It's still React. I'll swap div for View and ship it by Friday.</Says>
+      <Says who="phone">
+        Most of it will work. The parts that don't will fail in ways the browser never showed you, and
+        they're much easier to fix once you've seen why.
+      </Says>
+    </section>
+
+    <section class="demo">
+      <div class="lead-in">
+        <h2>Start with three boxes</h2>
+        <p>Same components, same styles. Here is where each platform actually puts them.</p>
+        <svg viewBox="0 0 130 86" width="104" height="69" aria-hidden="true"><Ink paths={arrow} ink="var(--nat-deep)" /></svg>
+      </div>
+      <Morph />
+    </section>
+
+    <section class="course" id="course">
+      <header>
+        <h2>The whole course</h2>
+        <p>
+          Eight parts, read in order. Part 1 has hardly any React Native in it: it builds the
+          picture of the phone that every later chapter leans on.
+        </p>
+        {
+          written.size < allLessons.length && (
+            <p class="hand status">
+              {written.size} of {allLessons.length} chapters written so far. The rest are outlined.
+            </p>
+          )
+        }
+      </header>
+
+      <ol class="parts">
+        {
+          parts.map((part, i) => (
+            <li class="part">
+              <div class="about">
+                <p class="hand count">part {i + 1}</p>
+                <h3>{part.title}</h3>
+                <p>{part.about}</p>
+              </div>
+              <ol class="lessons">
+                {part.lessons.map((lesson) => (
+                  <li data-slug={lesson.slug}>
+                    {written.has(lesson.slug) ? (
+                      <a href={`/learn/${lesson.slug}/`}>{lesson.title}</a>
+                    ) : (
+                      <span>{lesson.title}</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+    <Footer />
+  </main>
+</Base>
+
+<script>
+  // Tick off chapters the reader has marked as done.
+  try {
+    const done: string[] = JSON.parse(localStorage.getItem('done') ?? '[]');
+    for (const slug of done) {
+      document.querySelector(`[data-slug="${slug}"]`)?.classList.add('done');
+    }
+  } catch {}
+</script>
+
+<style>
+  :global(body) {
+    --wide: 1060px;
+  }
+  .strip {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    max-width: calc(var(--wide) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: 1.2rem var(--gutter);
+    font-family: var(--head);
+    font-weight: 600;
+  }
+  .strip .home {
+    margin-right: auto;
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-stretch: 85%;
+    text-decoration: none;
+  }
+  main {
+    max-width: calc(var(--wide) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 2rem;
+    padding-block: clamp(2.5rem, 8vw, 5.5rem) 2.5rem;
+  }
+  .tag {
+    display: inline-block;
+    margin: 0;
+    font-size: 1.1rem;
+    color: var(--nat-deep);
+    transform: rotate(-1.5deg);
+  }
+  h1 {
+    margin-top: 1rem;
+    max-width: 9.5ch;
+    font-size: clamp(3.4rem, 12vw, 8.25rem);
+    font-weight: 800;
+    font-stretch: 84%;
+    line-height: 0.92;
+    letter-spacing: 0;
+  }
+  h1 mark {
+    color: inherit;
+    background: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 93%, transparent 93%);
+  }
+  .lede {
+    max-width: 37rem;
+    margin: 2.1rem 0 0;
+    font-size: 1.35rem;
+    line-height: 1.5;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+    margin: 2.1rem 0 0;
+    font-size: 1.05rem;
+  }
+  .actions .btn {
+    font-size: 1.15rem;
+    padding: 0.75rem 1.6rem 0.82rem;
+  }
+  .cast {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  .cast :global(svg:first-child) {
+    transform: rotate(-5deg);
+  }
+  .cast :global(svg:last-child) {
+    transform: rotate(4deg) translateY(10px);
+  }
+
+  .chat {
+    max-width: 40rem;
+    display: grid;
+    gap: 0.85rem;
+    margin-top: 1.5rem;
+  }
+
+  .demo {
+    margin-top: clamp(3.5rem, 8vw, 5.5rem);
+  }
+  .lead-in {
+    position: relative;
+    max-width: 34rem;
+    margin-bottom: 1.6rem;
+  }
+  h2 {
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    font-weight: 800;
+    font-stretch: 80%;
+    line-height: 0.98;
+  }
+  .lead-in p {
+    margin: 0.8rem 0 0;
+    font-size: 1.2rem;
+  }
+  .lead-in svg {
+    position: absolute;
+    left: calc(100% + 0.5rem);
+    bottom: -1.6rem;
+  }
+
+  .course {
+    margin-top: clamp(4.5rem, 11vw, 8rem);
+  }
+  .course > header {
+    max-width: 38rem;
+    margin-bottom: 2.2rem;
+  }
+  .course > header p {
+    margin: 1rem 0 0;
+  }
+  .course > header .status {
+    font-size: 1.05rem;
+    color: var(--web-deep);
+  }
+
+  .parts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .part {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 1rem 3rem;
+    padding-block: 2.1rem;
+    border-top: 2px dashed var(--line);
+  }
+  .count {
+    display: inline-block;
+    margin: 0 0 0.3rem;
+    font-size: 1.05rem;
+    color: var(--nat-deep);
+    transform: rotate(-1.5deg);
+  }
+  h3 {
+    font-size: 1.9rem;
+    font-weight: 800;
+    font-stretch: 82%;
+  }
+  .about p:last-child {
+    margin: 0.7rem 0 0;
+    max-width: 26rem;
+    font-size: 1.08rem;
+    line-height: 1.5;
+    color: var(--soft);
+  }
+  .lessons {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: lesson;
+    font-size: 1.12rem;
+    line-height: 1.35;
+  }
+  .lessons li {
+    counter-increment: lesson;
+    display: grid;
+    grid-template-columns: 2.4rem 1fr;
+    align-items: center;
+    padding-block: 0.36rem;
+  }
+  .lessons li::before {
+    content: counter(lesson);
+    display: grid;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    font-family: var(--head);
+    font-size: 0.9rem;
+    font-weight: 650;
+    color: var(--ghost);
+  }
+  .lessons li:has(a)::before {
+    background: var(--ink);
+    color: var(--page);
+  }
+  .lessons li.done::before {
+    content: '✓';
+    background: var(--leaf);
+    color: var(--on-bright);
+  }
+  .lessons a {
+    font-weight: 700;
+    text-decoration-color: var(--nat);
+    text-decoration-thickness: 3px;
+  }
+  .lessons a:hover {
+    color: var(--nat-deep);
+  }
+  .lessons span {
+    color: var(--soft);
+  }
+
+  @media (max-width: 52rem) {
+    .hero {
+      grid-template-columns: 1fr;
+    }
+    .cast {
+      order: -1;
+    }
+    .cast :global(svg) {
+      width: 84px;
+      height: 84px;
+    }
+    .lead-in svg {
+      display: none;
+    }
+    .part {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,172 @@
+---
+title: Scrolling is something you ask for
+summary: A tall View does not scroll, a ScrollView does, and a ScrollView renders every child it is given. Sticky headers and pull to refresh are props, and one well-known rule about ScrollView heights did not reproduce.
+minutes: 12
+---
+
+import Compare from '../../../components/Compare.astro';
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+On the web you never ask for scrolling. Put more content on a page than fits, and the browser scrolls it. In React Native nothing scrolls unless you put it inside a component that does. This chapter starts with a screen that should obviously scroll and does not.
+
+## A tall View does not scroll
+
+<Compare webSays="scrolls" nativeSays="does not scroll">
+<Fragment slot="web">
+```tsx
+export function Rows() {
+  return (
+    <div>
+      {rows.map((r) => <div key={r.id}>{r.title}</div>)}
+    </div>
+  );
+}
+```
+</Fragment>
+<Fragment slot="native">
+```tsx
+export function Rows() {
+  return (
+    <View style={{ flex: 1 }}>
+      {rows.map((r) => <Text key={r.id}>{r.title}</Text>)}
+    </View>
+  );
+}
+```
+</Fragment>
+</Compare>
+
+The test machine's Chrome, given 40 rows on a 411 by 838 screen, made a page 2,250 pixels tall and scrolled it 600 pixels on a mouse wheel:
+
+<Verdict side="web" command="node ../basics/scrolling/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6, viewport 411 x 838
+page height 2250, scrollY before 0
+after a 600 px wheel: scrollY 600, sticky header top at 0
+```
+</Verdict>
+
+The React Native version (`snippets/basics/scrolling/native/PlainView.tsx`) ran in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator. The screen was then swiped up by 1,200 pixels with `adb shell input swipe`, and screenshots were taken before and after:
+
+<Verdict side="native" command="sh run-all.sh   # PlainView.tsx" outcome="output">
+```text
+outer View height 914.3
+rows View height 2257.1
+screens identical before and after the swipe: yes
+```
+</Verdict>
+
+The rows add up to 2,257 points on a screen 914 points tall, and the swipe changed not one pixel. The rows below the bottom edge are laid out, and simply never seen.
+
+<Device
+  android="/shots/basics/scrolling/plain-android.png"
+  ios="pending"
+  caption="After a long upward swipe, the plain View still shows row 1 at the top. Row 15 is the last one visible; rows 16 to 40 are below the edge and out of reach."
+/>
+
+<Says who="tab">So the page itself never scrolls?</Says>
+<Says who="phone">There is no page. There is a window with your views in it. If you want a region the finger can drag, you ask for one, and you decide where it starts and ends.</Says>
+
+## ScrollView: the scrolling div
+
+Swap the inner `View` for a `ScrollView` and the same rows scroll. A `ScrollView` is a box of fixed size, with content that can be larger than it, and it moves the content under the finger. The working screen (`Scrolling.tsx`) puts one in a `flex: 1` parent and measures it:
+
+<Verdict side="native" command="sh run-all.sh   # Scrolling.tsx" outcome="output">
+```text
+ScrollView height 854.1
+rows mounted: 1000 of 1000
+scroll ended at y=383.6 after 6 onScroll events
+```
+</Verdict>
+
+The `ScrollView` is 854 points tall (the screen minus the 60 of padding above it), and one fling moved its content 383.6 points. Scroll position is not on `window`: you read it from the `onScroll` event's `nativeEvent.contentOffset`, and you move it with the `scrollTo` method on a ref.
+
+The second line matters more than it looks. This screen gave the `ScrollView` 1,000 rows, and each row counts itself when it mounts. All 1,000 mounted, though only about 15 fit on screen at once. A `ScrollView` renders every child it is given, like a `<div>` with `overflow: auto`. For a long list, that is 1,000 sets of native views created up front, which is what the next part of this course is about.
+
+## Sticky headers and pull to refresh are props
+
+There is no `position: sticky` in React Native's style types. A `ScrollView` takes `stickyHeaderIndices` instead: the positions, among its children, of the ones that stick to the top. `Scrolling.tsx` passes `[0]`, so the first child (the orange header) sticks.
+
+Pull to refresh, which a browser either does to the whole page or not at all, is a `RefreshControl` passed to the `refreshControl` prop. Its `onRefresh` runs when the user pulls down from the top, and its `refreshing` prop is the spinner's state, which you set back to `false` yourself when the work is done. In the run, the list was flung down to the top, then pulled down three times:
+
+<Verdict side="native" command="sh run-all.sh   # Scrolling.tsx, pulls" outcome="output">
+```text
+scroll ended at y=0.0 after 5 onScroll events
+scroll ended at y=0.0 after 0 onScroll events
+onRefresh
+scroll ended at y=0.0 after 0 onScroll events
+onRefresh
+scroll ended at y=0.0 after 0 onScroll events
+onRefresh
+```
+</Verdict>
+
+The first swipe only brought the list back to the top. Each pull after that, starting at the top, called `onRefresh`.
+
+<Device
+  shots={[
+    { label: 'sticky header', src: '/shots/basics/scrolling/sticky-android.png' },
+    { label: 'pull to refresh', src: '/shots/basics/scrolling/refresh-android.png' },
+  ]}
+  caption="Scrolling.tsx on the Android emulator. Left: scrolled to row 8, with the header held at the top. Right: mid-pull at the top of the list, with the refresh spinner showing."
+/>
+
+## A rule that did not reproduce
+
+You will read that a `ScrollView` needs a parent with a bounded height, and that inside a parent with no `flex: 1` it grows to fit its content and stops scrolling. That is what the layout engine on its own predicts: given a parent with no height and a 2,257-point child, Yoga makes the parent 2,317 points tall. `Unbounded.tsx` tests it on the phone, with a `ScrollView` inside a `View` that has only `paddingTop: 60`:
+
+<Verdict side="native" command="sh run-all.sh   # Unbounded.tsx" outcome="output">
+```text
+content height 2257.1
+outer View height 914.3
+ScrollView height 854.1
+screens identical before and after the swipe: no
+```
+</Verdict>
+
+The `ScrollView` did not grow. Its parent came out 914.3 points tall, the height of the screen, and the swipe scrolled it (it logged `onScroll` up to y=350.1). As a control, `UnboundedPlain.tsx` put a plain `View` of the same 2,257 points in the same parent:
+
+<Verdict side="native" command="npx expo start --android   # UnboundedPlain.tsx" outcome="output">
+```text
+ LOG  inner View height 2256.8
+ LOG  outer View height 2317.0
+```
+</Verdict>
+
+With a plain child, the parent grew to 2,317, as Yoga predicts. With a `ScrollView`, it did not. So in React Native 0.88.2, a `ScrollView` did not let its content size its parent.
+
+<Aside title="Still give it flex: 1">
+<p>That was one layout on one platform and version. Setting <code>flex: 1</code> on the screen and its <code>ScrollView</code> costs nothing and says what you mean, so do it anyway. If a <code>ScrollView</code> ever refuses to scroll, log its height with <code>onLayout</code> and its content height with <code>onContentSizeChange</code>. If the two are equal, there is nothing to scroll.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A settings screen is written as a <code>View</code> with <code>flex: 1</code> holding 30 setting rows. On a small phone, the last rows are cut off. What fixes it?"
+  options={[
+    { text: 'Add <code>overflow: &#39;scroll&#39;</code> to the View\'s style.', why: 'A View does not scroll whatever its overflow. Scrolling comes from a scrolling component.' },
+    { text: 'Replace the View with a <code>ScrollView</code>.', correct: true, why: 'A ScrollView is the box that moves content under the finger. For 30 rows, rendering them all at once is fine.' },
+    { text: 'Nothing: the phone scrolls the screen once the content is taller than it.', why: 'That is the browser. In the run, a swipe over a tall View changed nothing on screen.' },
+  ]}
+/>
+
+<Quiz
+  question="A feed shows 5,000 posts in a <code>ScrollView</code>. How many of the posts are rendered when the screen first appears?"
+  options={[
+    { text: 'Only the ones that fit on screen.', why: 'That is what a virtualised list does. A ScrollView renders every child it is given.' },
+    { text: 'All 5,000.', correct: true, why: 'In the run, all 1,000 rows of a ScrollView mounted, with only about 15 visible. The next part, on lists, covers the components that render only what is near the screen.' },
+    { text: 'The first 100, and more as you scroll.', why: 'A ScrollView has no such limit. It renders everything up front.' },
+  ]}
+/>
+
+## What to take with you
+
+- Nothing scrolls by default. Content taller than the screen is laid out and cut off.
+- A `ScrollView` is a box that scrolls its content. Its position comes from `onScroll`, not from `window`.
+- A `ScrollView` renders all of its children at once. Fine for a screen of content, wrong for a long list.
+- Sticky headers are `stickyHeaderIndices`. Pull to refresh is a `RefreshControl`, and you turn its spinner off.
+- Give scrolling screens `flex: 1`. If one will not scroll, compare its height with its content height.

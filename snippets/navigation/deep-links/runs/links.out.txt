@@ -1,0 +1,45 @@
+=========== plain (no initialRouteName)
+## app opened normally
+      prefixes: otd:/// and exp://<lan-ip>:8081/--/
+      initial URL: exp://<lan-ip>:8081
+      ready, first state: Home
+## warm link /--/post/42
+      Post opened with id "42" (string)
+      state: Home > Post {"id":"42"}
+## warm link /--/user/ada%20lovelace
+      state: Home > Post {"id":"42"} > Profile {"name":"ada lovelace"}
+## warm link /--/post/42?ref=mail
+      Post opened with id "42" (string)
+      state: Home > Post {"id":"42"} > Profile {"name":"ada lovelace"} > Post {"id":"42","ref":"mail"}
+## warm link /--/nope/x
+      state: Home > Post {"id":"42"} > Profile {"name":"ada lovelace"} > Post {"id":"42","ref":"mail"} > NotFound {}
+## cold link /--/post/7 (Expo Go force-stopped first)
+      prefixes: otd:/// and exp://<lan-ip>:8081/--/
+      initial URL: exp://<lan-ip>:8081/--/post/7
+      Post opened with id "7" (string)
+      ready, first state: Post {"id":"7"}
+## back key
+   top activity: /.experience.ExperienceActivity
+=========== initial (initialRouteName: 'Home',)
+## app opened normally
+      prefixes: otd:/// and exp://<lan-ip>:8081/--/
+      initial URL: exp://<lan-ip>:8081
+      ready, first state: Home
+## warm link /--/post/42
+      Post opened with id "42" (string)
+      state: Home > Post {"id":"42"}
+## warm link /--/user/ada%20lovelace
+      state: Home > Post {"id":"42"} > Profile {"name":"ada lovelace"}
+## warm link /--/post/42?ref=mail
+      Post opened with id "42" (string)
+      state: Home > Post {"id":"42"} > Profile {"name":"ada lovelace"} > Post {"id":"42","ref":"mail"}
+## warm link /--/nope/x
+      state: Home > Post {"id":"42"} > Profile {"name":"ada lovelace"} > Post {"id":"42","ref":"mail"} > NotFound {}
+## cold link /--/post/7 (Expo Go force-stopped first)
+      prefixes: otd:/// and exp://<lan-ip>:8081/--/
+      initial URL: exp://<lan-ip>:8081/--/post/7
+      Post opened with id "7" (string)
+      ready, first state: Home > Post {"id":"7"}
+## back key
+      state: Home
+   top activity: /.experience.ExperienceActivity

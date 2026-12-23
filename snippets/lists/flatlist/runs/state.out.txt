@@ -1,0 +1,12 @@
+row 1 mounted, starred=false
+row 11 mounted, starred=false
+first frame: 20 rows mounted
+after 3 s: 140 rows mounted
+row 1 star tapped
+row 11 star tapped
+getItemLayout on
+scrollToIndex(5000) ok, getItemLayout on
+row 11 unmounted
+first visible row: 5001
+row 11 mounted, starred=false
+after jump to top: 140 rows mounted now, 537 mounted so far

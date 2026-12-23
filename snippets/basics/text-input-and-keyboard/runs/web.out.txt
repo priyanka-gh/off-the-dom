@@ -1,0 +1,8 @@
+chrome 159.0.8154.6, touch emulation
+## type "hi" into A, then press Enter
+A input "h"
+A input "hi"
+form submit
+## tap B, then tap Save once
+B blur
+Save click

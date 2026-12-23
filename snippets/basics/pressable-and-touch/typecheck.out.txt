@@ -1,0 +1,2 @@
+native/ButtonStyle_fails.tsx(5,48): error TS2322: Type '{ title: string; onPress: () => void; style: { borderRadius: number; padding: number; }; }' is not assignable to type 'IntrinsicAttributes & Omit<ButtonProps, "ref"> & { ref?: Ref<ReactNativeElement | TouchableNativeFeedback> | undefined; }'.
+  Property 'style' does not exist on type 'IntrinsicAttributes & Omit<ButtonProps, "ref"> & { ref?: Ref<ReactNativeElement | TouchableNativeFeedback> | undefined; }'.

@@ -1,0 +1,56 @@
+chrome 159.0.8154.6, yoga-layout 3.2.1
+
+== direction: A row of three boxes, ported as written (display: flex dropped, since every RN view is flex)
+web (chrome)
+  a      x=   0 y=   0 w=  80 h=  40
+  b      x=  80 y=   0 w=  80 h=  40
+  c      x= 160 y=   0 w=  80 h=  40
+native (yoga)
+  a      x=   0 y=   0 w=  80 h=  40
+  b      x=   0 y=  40 w=  80 h=  40
+  c      x=   0 y=  80 w=  80 h=  40
+
+== shrink: Three 150-wide boxes in a 300-wide row
+web (chrome)
+  a      x=   0 y=   0 w= 100 h=  40
+  b      x= 100 y=   0 w= 100 h=  40
+  c      x= 200 y=   0 w= 100 h=  40
+native (yoga)
+  a      x=   0 y=   0 w= 150 h=  40
+  b      x= 150 y=   0 w= 150 h=  40
+  c      x= 300 y=   0 w= 150 h=  40
+
+== shrink-fixed: The same row, with flexShrink: 1 added to each box on the native side
+web (chrome)
+  a      x=   0 y=   0 w= 100 h=  40
+  b      x= 100 y=   0 w= 100 h=  40
+  c      x= 200 y=   0 w= 100 h=  40
+native (yoga)
+  a      x=   0 y=   0 w= 100 h=  40
+  b      x= 100 y=   0 w= 100 h=  40
+  c      x= 200 y=   0 w= 100 h=  40
+
+== box-sizing: A card with width 100, padding 20 and a 2-wide border
+web (chrome)
+  card   x=   0 y=   0 w= 144 h=  44
+native (yoga)
+  card   x=   0 y=   0 w= 100 h=  44
+
+== absolute: An absolutely positioned badge inside a wrapper that has no position set
+web (chrome)
+  wrap   x=  50 y=  30 w= 200 h= 100
+  badge  x=   0 y=   0 w=  20 h=  20
+native (yoga)
+  wrap   x=  50 y=  30 w= 200 h= 100
+  badge  x=  50 y=  30 w=  20 h=  20
+
+== min-size: A sidebar and a flex: 1 main area holding something 400 wide
+web (chrome)
+  side   x=   0 y=   0 w=   0 h=  40
+  main   x=   0 y=   0 w= 400 h=  40
+  wide   x=   0 y=   0 w= 400 h=  40
+native (yoga)
+  side   x=   0 y=   0 w= 100 h=  40
+  main   x= 100 y=   0 w= 200 h=  40
+  wide   x= 100 y=   0 w= 400 h=  40
+

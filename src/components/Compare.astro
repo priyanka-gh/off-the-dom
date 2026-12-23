@@ -1,0 +1,77 @@
+---
+// The same idea in web React and in React Native, side by side. Use named slots
+// "web" and "native", each holding a code fence. webSays / nativeSays are
+// scribbled in the corner ("works in Chrome", "red screen").
+import Frame from './Frame.astro';
+interface Props {
+  webSays?: string;
+  nativeSays?: string;
+}
+const { webSays, nativeSays } = Astro.props;
+---
+
+<div class="compare wide">
+  <section class="card web">
+    <Frame ink="var(--web-deep)" seed={7} />
+    <h4>React, on the web</h4>
+    {webSays && <span class="hand verdict">{webSays}</span>}
+    <slot name="web" />
+  </section>
+  <section class="card native">
+    <Frame ink="var(--nat-deep)" seed={19} />
+    <h4>React Native</h4>
+    {nativeSays && <span class="hand verdict">{nativeSays}</span>}
+    <slot name="native" />
+  </section>
+</div>
+
+<style>
+  .compare {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 2rem 1.4rem;
+  }
+  .card {
+    position: relative;
+    min-width: 0;
+    padding: 2.3rem 0.5rem 0.8rem;
+  }
+  h4 {
+    position: absolute;
+    top: -0.8rem;
+    left: 1.1rem;
+    margin: 0;
+    padding: 0.18rem 0.8rem 0.24rem;
+    border-radius: 99px;
+    font-family: var(--head);
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--on-bright);
+  }
+  .web h4 {
+    background: var(--web);
+  }
+  .native h4 {
+    background: var(--nat);
+    color: #fff;
+  }
+  .verdict {
+    position: absolute;
+    top: 0.55rem;
+    right: 1.1rem;
+    font-size: 1rem;
+    transform: rotate(3deg);
+  }
+  .web .verdict {
+    color: var(--leaf);
+  }
+  .native .verdict {
+    color: var(--nat-deep);
+  }
+  .card :global(pre.astro-code) {
+    background: none !important;
+    border-radius: 0;
+    padding: 0 0.9rem 0.6rem;
+  }
+</style>

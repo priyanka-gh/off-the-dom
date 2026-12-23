@@ -1,0 +1,6 @@
+      initial URL: exp://<lan-ip>:8081/--/post/7
+      Post opened with id "7" (string)
+      ready, first state: Home > Post {"id":"7"}
+## back key
+      state: Home
+   top activity: /.experience.ExperienceActivity

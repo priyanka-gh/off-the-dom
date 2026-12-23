@@ -1,0 +1,12 @@
+   screen: "Allow Expo Go to take pictures and record video?" "While using the app" "Only this time" "Don’t allow" 
+   script: tap "While using the app"
+== app log
+[cam]    354 ms  navigator.mediaDevices undefined; permission undetermined
+[cam]   4376 ms  preview mounted without permission for 4 s: onCameraReady did not fire
+[cam]  16952 ms  permission: granted
+[cam]  20972 ms  same preview, 4 s after the grant: onCameraReady did not fire
+[cam]  20973 ms  mounting a new preview
+[cam]  21683 ms  preview 2: onCameraReady
+[cam]  26113 ms  takePictureAsync quality 1: 1392x1856 .jpg, 60 KB, base64 string 82532 characters, file:///data/user/0/host.exp.exponent/cache/ExperienceData/%2540anonymous%252Fapp<uuid>2/Camera/5ab7918d-b033-4c66-bea0-2411ee21fdcd.jpg after 2550 ms
+[cam]  27781 ms  takePictureAsync quality 0.5: 1392x1856 .jpg, 27 KB, base64 string 36220 characters, file:///data/user/0/host.exp.exponent/cache/ExperienceData/%2540anonymous%252Fapp<uuid>2/Camera/59ef4b01-aef5-49b1-bf06-57735d7ac854.jpg after 1667 ms
+[cam]  27787 ms  done

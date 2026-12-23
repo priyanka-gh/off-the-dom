@@ -1,0 +1,188 @@
+---
+// Home-page demo: three boxes, placed by Chrome and by React Native, sliding
+// between the two layouts. Positions are the measured ones from
+// snippets/basics/flexbox/measure.out.txt (case "direction").
+const web = [
+  { x: 0, y: 0 },
+  { x: 80, y: 0 },
+  { x: 160, y: 0 },
+];
+const native = [
+  { x: 0, y: 0 },
+  { x: 0, y: 40 },
+  { x: 0, y: 80 },
+];
+const S = 1.6;
+---
+
+<figure class="morph" data-morph data-side="web">
+  <div class="switch" role="group" aria-label="Which platform lays it out">
+    <button type="button" data-pick="web" aria-pressed="true">Chrome</button>
+    <button type="button" data-pick="native" aria-pressed="false">React Native</button>
+  </div>
+  <div class="split">
+    <pre class="src"><code><span class="c">// same boxes, same styles</span>
+{'<'}View style={'{'}{'{'} width: 300 {'}'}{'}'}{'>'}
+  {'<'}View style={'{'}box{'}'} /{'>'}
+  {'<'}View style={'{'}box{'}'} /{'>'}
+  {'<'}View style={'{'}box{'}'} /{'>'}
+{'<'}/View{'>'}
+
+<span class="c">// box: 80 wide, 40 tall</span></code></pre>
+    <div class="stage" style={`--w:${300 * S}px; --h:${120 * S}px`}>
+      <div class="container"><span class="hand">300 wide</span></div>
+      {
+        web.map((w, i) => (
+          <div
+            class="box"
+            style={`--wx:${w.x * S}px; --wy:${w.y * S}px; --nx:${native[i].x * S}px; --ny:${native[i].y * S}px; --bw:${80 * S}px; --bh:${40 * S}px; --d:${i * 70}ms`}
+          >
+            {'abc'[i]}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <figcaption>
+    <span data-say="web">In the browser, with <code>display: flex</code>, they sit in a row.</span>
+    <span data-say="native" hidden>In React Native the same boxes stack in a column: every view is flex, and the default direction is <code>column</code>.</span>
+    <span class="hand measured">measured: Chrome, and Yoga with React Native's defaults</span>
+  </figcaption>
+</figure>
+
+<script>
+  for (const fig of document.querySelectorAll<HTMLElement>('[data-morph]')) {
+    const buttons = [...fig.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+    const says = [...fig.querySelectorAll<HTMLElement>('[data-say]')];
+    const set = (side: string) => {
+      fig.dataset.side = side;
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === side)));
+      says.forEach((s) => (s.hidden = s.dataset.say !== side));
+    };
+    // Flip by itself until the reader takes over.
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let timer = still ? 0 : window.setInterval(() => set(fig.dataset.side === 'web' ? 'native' : 'web'), 2600);
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        clearInterval(timer);
+        set(b.dataset.pick!);
+      })
+    );
+    fig.addEventListener('pointerenter', () => clearInterval(timer), { once: true });
+  }
+</script>
+
+<style>
+  .morph {
+    margin: 0;
+    padding: 1.4rem;
+    border-radius: 22px;
+    background: var(--wash);
+  }
+  .switch {
+    display: inline-flex;
+    padding: 4px;
+    border: 2px solid var(--ink);
+    border-radius: 99px;
+    background: var(--page);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .switch button {
+    padding: 0.4rem 1rem 0.45rem;
+    border: 0;
+    border-radius: 99px;
+    background: none;
+    font-family: var(--head);
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .morph[data-side='web'] [data-pick='web'] {
+    background: var(--web);
+    color: var(--on-bright);
+  }
+  .morph[data-side='native'] [data-pick='native'] {
+    background: var(--nat);
+    color: var(--on-bright);
+  }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: center;
+    margin-top: 1.4rem;
+  }
+  .src {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    background: var(--page);
+    border-radius: 14px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+  .c {
+    color: var(--soft);
+  }
+  .stage {
+    position: relative;
+    width: var(--w);
+    max-width: 100%;
+    height: var(--h);
+  }
+  .container {
+    position: absolute;
+    inset: 0;
+    border: 2px dashed var(--ghost);
+    border-radius: 6px;
+  }
+  .container .hand {
+    position: absolute;
+    top: -1.6rem;
+    left: 0;
+    font-size: 0.95rem;
+    color: var(--soft);
+  }
+  .box {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--bw);
+    height: var(--bh);
+    display: grid;
+    place-items: center;
+    border: 2.5px solid var(--ink);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-weight: 700;
+    transform: translate(var(--wx), var(--wy)) rotate(-1deg);
+    background: var(--web);
+    color: var(--on-bright);
+    transition:
+      transform 0.6s cubic-bezier(0.5, 1.6, 0.4, 0.9) var(--d),
+      background-color 0.3s var(--d);
+  }
+  .box:nth-child(odd) {
+    rotate: 1.5deg;
+  }
+  .morph[data-side='native'] .box {
+    transform: translate(var(--nx), var(--ny)) rotate(1deg);
+    background: var(--nat);
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    margin-top: 1.3rem;
+    font-size: 1.05rem;
+  }
+  .measured {
+    font-size: 0.95rem;
+    color: var(--soft);
+  }
+  @media (max-width: 52rem) {
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

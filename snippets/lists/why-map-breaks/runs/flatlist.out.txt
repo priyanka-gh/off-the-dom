@@ -1,0 +1,2 @@
+FlatList N=1000 committed after 281 ms, next frame after 506 ms, JS heap 12.0 MB FlatList N=1000 rows mounted after 3 s: 148 app memory (PSS) 221 MB
+FlatList N=10000 committed after 269 ms, next frame after 521 ms, JS heap 12.0 MB FlatList N=10000 rows mounted after 3 s: 148 app memory (PSS) 220 MB
