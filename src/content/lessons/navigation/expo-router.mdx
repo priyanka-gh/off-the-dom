@@ -147,7 +147,7 @@ That header title is worth noticing too. With no title set, the stack showed the
 ## Check yourself
 
 <Quiz
-  question="With Expo Router, a post screen links to a related post with <code>&lt;Link href={`/post/${related.id}`}&gt;</code>. The user follows two related links and presses back once. Where are they?"
+  question="With Expo Router, a post screen links to a related post with <code>&amp;lt;Link href={`/post/${related.id}`}&amp;gt;</code>. The user follows two related links and presses back once. Where are they?"
   options={[
     { text: 'On the first post they opened.', why: 'Each new path was a new screen, so back goes one post back, not two.' },
     { text: 'On the post before the one they are reading.', correct: true, why: 'In the run, /post/43 opened on top of /post/42, and back returned to /post/42.' },

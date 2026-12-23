@@ -1,0 +1,4 @@
+[app] runtimeVersion 1.0.0; embedded true; updateId 8bd81b4b-ca52-4cb6-9961-4d3dbf38af0e
+== back key on the first screen
+before: dev.offthedom.pothole/.MainActivity, process 10975
+after:  com.google.android.apps.nexuslauncher/.NexusLauncherActivity, process 10975

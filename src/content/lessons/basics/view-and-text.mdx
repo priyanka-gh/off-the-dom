@@ -46,7 +46,7 @@ The React Native version type-checks without complaint. Then you run it. These r
 
 <Verdict side="native" command="npx expo start --android" outcome="error">
 ```text
-Android Bundled 12379ms index.ts (712 modules)
+Android Bundled 1428ms index.ts (712 modules)
  ERROR  Text strings must be rendered within a <Text> component.
 ```
 </Verdict>
@@ -96,7 +96,7 @@ function createTextInstance(text, rootContainerInstance, hostContext, internalIn
 
 Read it line by line. If the string is not inside a `Text`, the renderer logs the error, and then carries on and creates a raw text node anyway. The phone's screen above shows what becomes of that node outside a `Text`: nothing visible. The same function in 0.88.2, the version the device run used, is identical.
 
-The production build of the renderer (`ReactFabric-prod.js`) has the same function without the check at all. In a release build, the word disappears and nothing is logged.
+The production build of the renderer (`ReactFabric-prod.js`) has the same function without the check at all. So, going by the source, in a release build the word disappears and nothing is logged. (That was read, not run.)
 
 <Aside title="TypeScript will not save you">
 <p>The sample above passes <code>tsc</code> against React Native's own types. A string is a valid React child, so the type checker has no way to know it is in the wrong place. The only warning you get is at run time, in a development build.</p>
@@ -138,7 +138,7 @@ So the habit to unlearn is setting typography on a container. In React Native yo
 
 Look at item 1 again. The bold words did not start a new line. A `Text` nested in a `Text` is laid out inline, as one run of text, which is what the second native name (`RCTVirtualText`) is for: it is part of its parent's paragraph, not a box of its own.
 
-That gives you the web's inline behaviour in one place only. A `View` is always a box, and a `Text` placed directly inside a `View` is a box too: a paragraph that takes its own space in the flex layout, as the chapter on flexbox measured. If you want words in different styles on one line, nest `Text` inside `Text`. Two `Text`s placed next to each other in a `View` are two separate boxes: with the default column direction they stack, and each wraps its words on its own.
+That gives you the web's inline behaviour in one place only. A `View` is always a box, and a `Text` placed directly inside a `View` is a box too: a paragraph that takes its own space in the flex layout, as the chapter on flexbox measures. If you want words in different styles on one line, nest `Text` inside `Text`. Two `Text`s placed next to each other in a `View` are two separate boxes: with the default column direction they stack, and each wraps its words on its own.
 
 ## Clicks are presses
 
@@ -167,7 +167,7 @@ The `Pressable` fired both times. The `View`'s `onClick` fired neither time. Tha
 ## Check yourself
 
 <Quiz
-  question="A screen shows a list of messages. When there are none, the phone logs &quot;Text strings must be rendered within a &lt;Text&gt; component&quot;. The code is <code>{messages.length &amp;&amp; &lt;MessageList /&gt;}</code>. Why?"
+  question="A screen shows a list of messages. When there are none, the phone logs &quot;Text strings must be rendered within a &amp;lt;Text&amp;gt; component&quot;. The code is <code>{messages.length &amp;&amp; &amp;lt;MessageList /&amp;gt;}</code>. Why?"
   options={[
     { text: '<code>MessageList</code> renders a string outside a <code>Text</code>.', why: 'It might, but then the error would also appear when there are messages. It only appears when the list is empty.' },
     { text: 'With no messages, the expression is the number 0, which React renders as text.', correct: true, why: '<code>0 &amp;&amp; anything</code> is 0, and React renders 0 as the text "0", here sitting directly in a <code>View</code>. Use <code>messages.length &gt; 0 &amp;&amp; ...</code>.' },

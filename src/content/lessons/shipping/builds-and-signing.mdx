@@ -10,7 +10,7 @@ import Quiz from '../../../components/Quiz.astro';
 import Says from '../../../components/Says.astro';
 import Flow from '../../../components/Flow.astro';
 
-On the web, `npm run build` gives you a folder in a few seconds, and you can put it on any server. For a phone, the build compiles native code, and the result needs a signature that says who made it. This chapter makes a release for Android, step by step, on an ordinary laptop.
+On the web, `npm run build` gives you a folder in a few seconds, and you can put it on any server. For a phone, the build compiles native code, and the result needs a signature that says who made it. This chapter makes a release for Android, step by step, on one Intel Mac.
 
 ## The first build is slow
 
@@ -142,7 +142,7 @@ Use an APK for testing, and an AAB for the store.
 "android": { "versionCode": 1 }
 ```
 
-`version` is for people. `versionCode` is for the machines: a whole number that has to go up with each upload. The iPhone's name for it is `buildNumber`. Forgetting to raise it is the most common reason for a rejected upload, so let a tool do it.
+`version` is for people. `versionCode` is for the machines: a whole number that has to go up with each upload. The iPhone's name for it is `buildNumber`. An upload with a number that was used before is refused, so let a tool raise it.
 
 ## What EAS does
 

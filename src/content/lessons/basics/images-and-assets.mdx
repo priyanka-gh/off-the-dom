@@ -215,7 +215,7 @@ The Android image loader reused the download. That is one screen in one run; whe
 ## Check yourself
 
 <Quiz
-  question="A profile screen shows <code>&lt;Image source={{ uri: user.avatarUrl }} /&gt;</code>. The URL is correct and the request succeeds. What does the user see?"
+  question="A profile screen shows <code>&amp;lt;Image source={{ uri: user.avatarUrl }} /&amp;gt;</code>. The URL is correct and the request succeeds. What does the user see?"
   options={[
     { text: 'The avatar at the size of the file, as in a browser.', why: 'That is what Chrome did. On the phone, a remote image with no size was laid out at 0 by 0, and stayed there after the file loaded.' },
     { text: 'Nothing: the image has no width or height.', correct: true, why: 'React Native does not know a remote file\'s size when it lays out, and does not resize the box when the file arrives. Give it a width and height, or a width and an aspectRatio.' },

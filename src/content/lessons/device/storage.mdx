@@ -23,7 +23,7 @@ The test app (`snippets/device/storage/native/Storage.tsx.template`) starts by l
 
 None of them exist. A library that reaches for `localStorage`, as many web libraries quietly do, fails here; it needs a storage adapter, or it needs replacing.
 
-The usual replacement is `@react-native-async-storage/async-storage` (2.2.0 here, installed with `npx expo install`). Its README describes it in four words: "An asynchronous, unencrypted, persistent, key-value storage system". For secrets there is `expo-secure-store` (58.0.4), whose README says it "Provides a way to encrypt and securely store key–value pairs locally on the device".
+The usual replacement is `@react-native-async-storage/async-storage` (2.2.0 here, installed with `npx expo install`). Its README describes it in one line: "An asynchronous, unencrypted, persistent, key-value storage system". For secrets there is `expo-secure-store` (58.0.4), whose README says it "Provides a way to encrypt and securely store key–value pairs locally on the device".
 
 ## It persists
 

@@ -13,7 +13,7 @@ import Flow from '../../../components/Flow.astro';
 
 You find a typo on the pay button, an hour after release. On the web you would have fixed it before finishing your coffee. In the store, there is a new build, a review, and then a wait until people update.
 
-There is a shorter way for some changes. Your app is native code plus a file of JavaScript, and that file can be replaced. The package for it is `expo-updates`. This chapter does it by hand, with an update server of about 40 lines, so that you can see every step.
+There is a shorter way for some changes. Your app is native code plus a file of JavaScript, and that file can be replaced. The package for it is `expo-updates`. This chapter does it by hand, with an update server of about 30 lines, so that you can see every step.
 
 ## The pieces
 
@@ -43,7 +43,7 @@ await Updates.fetchUpdateAsync();
 
 And this is what the app logged, followed by what the server saw:
 
-<Verdict side="native" command="sh ota.sh" outcome="output">
+<Verdict side="native" command="sh ota.sh   (trimmed)" outcome="output">
 ```text
 [app] checkForUpdateAsync: isAvailable true
 [app] fetchUpdateAsync: isNew true; still running Bundle A
@@ -54,7 +54,7 @@ GET /file  _expo/static/js/android/index-<hash>.hbc  1481 KB
 ```
 </Verdict>
 
-There were two requests for the manifest, one from each call, and then a single file. The images had not changed, so they were not asked for.
+There were two requests for the manifest, one from each call, and then a single file: the JavaScript. An update can bring images as well, and this one had none.
 
 Look at the end of the second line. The update is on the phone, and the app is **still running Bundle A**.
 
@@ -132,7 +132,7 @@ The chapter on store review quotes both rules. In short: fixes and small changes
   ]}
 />
 
-Most people use Expo's own service, EAS Update. It adds what the 40 lines do not have: channels, sending to a percentage of users, and going back with one command. The protocol is public (docs.expo.dev, "Expo Updates"), so you can run a server of your own, as here. If you do, use HTTPS and sign your updates. Whoever controls that address can put code into your app.
+Most people use Expo's own service, EAS Update. It adds what the 30 lines do not have: channels, sending to a percentage of users, and going back with one command. The protocol is public (docs.expo.dev, "Expo Updates"), so you can run a server of your own, as here. If you do, use HTTPS and sign your updates. Whoever controls that address can put code into your app.
 
 <Aside title="What was not run">
 <p>EAS Update needs an account, so its commands come from the documentation. The app, the update and the refusal are real runs, on Android. The server is in <code>snippets/shipping/ota-updates</code>.</p>

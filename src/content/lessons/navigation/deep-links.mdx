@@ -10,7 +10,7 @@ import Aside from '../../../components/Aside.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Says from '../../../components/Says.astro';
 
-Two chapters ago, navigation state replaced the URL. But URLs still matter on a phone, because they are how the rest of the system points into your app: a link in an email, a push notification, another app, a QR code. Android hands the app the URL, and the app has to turn it into screens. React Navigation does that with a config that will look familiar from web routers.
+Earlier in this part, navigation state replaced the URL. But URLs still matter on a phone, because they are how the rest of the system points into your app: a link in an email, a push notification, another app, a QR code. Android hands the app the URL, and the app has to turn it into screens. React Navigation does that with a config that will look familiar from web routers.
 
 ## A route table again
 
@@ -125,7 +125,7 @@ Without `initialRouteName`, the link built a stack with only Post in it. There w
 <Says who="phone">Here back is mine to answer, and if there is nothing under the screen, the user is out of the app. Put something there.</Says>
 
 <Aside title="Not tested here">
-<p>These links used custom schemes (<code>exp://</code> and <code>otd://</code>). Links on normal <code>https://</code> addresses that open your app, called App Links on Android and Universal Links on iOS, also need files on your web server and settings in a native build, so they cannot be tried in Expo Go. They come back in the shipping part. iOS was not run.</p>
+<p>These links used custom schemes (<code>exp://</code> and <code>otd://</code>). Links on normal <code>https://</code> addresses that open your app, called App Links on Android and Universal Links on iOS, also need files on your web server and settings in a native build, so they cannot be tried in Expo Go. This course does not cover them: start from Expo's guide, linked in the error message above. iOS was not run.</p>
 </Aside>
 
 ## Check yourself

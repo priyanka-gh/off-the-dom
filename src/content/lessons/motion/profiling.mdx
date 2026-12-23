@@ -21,7 +21,7 @@ This part has shown, one at a time, the ways a phone screen gets slow: work on t
 
 The app measures itself in three ways, all of which you can copy into your own screen.
 
-- **JavaScript frames per second.** A `requestAnimationFrame` loop counts how many frames the JavaScript thread kept up with. It plays the part of the JS figure in the Perf Monitor from the first chapter, in a form a script can read.
+- **JavaScript frames per second.** A `requestAnimationFrame` loop counts how many frames the JavaScript thread kept up with. It plays the part of the JS figure in the Perf Monitor from the chapter on threads, in a form a script can read.
 - **Long tasks.** React Native has the web's `PerformanceObserver`. The app logged its `supportedEntryTypes` as `mark, measure, event, longtask, resource`, and observes `longtask` entries: stretches of JavaScript that kept the thread busy for a long time, as in the browser.
 - **React's `<Profiler>`.** Its `onRender` callback reports how long each commit spent rendering.
 
@@ -86,7 +86,7 @@ Rows now rendered only when they first appeared, 54 and 65 times in the two runs
 
 ## What Android's numbers said
 
-Both variants had about 97% janky frames and a median frame time of 150 ms in `gfxinfo`. The fix made no difference there, and that is a fact about this setup, not about the fix. `gfxinfo` measures the UI thread's drawing, and this emulator draws in software: the first chapter found its scrolling at 14 frames a second before any JavaScript was involved. When drawing itself is the limit, UI-side statistics cannot show a JavaScript fix.
+Both variants had about 97% janky frames and a median frame time of 150 ms in `gfxinfo`. The fix made no difference there, and that is a fact about this setup, not about the fix. `gfxinfo` measures the UI thread's drawing, and this emulator draws in software: the chapter on threads found its scrolling at 14 frames a second before any JavaScript was involved. When drawing itself is the limit, UI-side statistics cannot show a JavaScript fix.
 
 The general lesson is to measure each thread separately and to measure drawing on real hardware. The JavaScript numbers here were enough to find and fix this problem. A UI-thread problem, such as an expensive shadow or too many views, would need `gfxinfo` or the Perf Monitor's UI figure on a real phone.
 

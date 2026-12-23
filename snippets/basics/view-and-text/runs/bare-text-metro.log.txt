@@ -1,0 +1,2 @@
+Android Bundled 1428ms index.ts (712 modules)
+ ERROR  Text strings must be rendered within a <Text> component.

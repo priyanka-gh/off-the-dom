@@ -87,13 +87,13 @@ Only the inline object was measured here. A new function on each render is a new
   question="A search screen re-renders on every keystroke, and its FlatList rows are plain components. Typing feels sticky on phones but fine in the web version. What would you try first?"
   options={[
     { text: 'Debounce the input so React renders less often.', why: 'That helps, but every render that does happen still renders every mounted row for nothing.' },
-    { text: 'Wrap the row in React.memo and make sure its props are stable.', correct: true, why: 'In the runs, memo took the update from 93 ms to 6.1 ms on the phone. It only works if the row gets no new objects or functions each render.' },
+    { text: 'Wrap the row in React.memo and make sure its props are stable.', correct: true, why: 'In the runs, memo took the React render from 93 ms to 6.1 ms on the phone. It only works if the row gets no new objects or functions each render.' },
     { text: 'Nothing: the web version is fine, so the code is fine.', why: 'The same React code took about eleven times as long on the phone. Fine in Chrome is half a frame; on the phone it was nine frames.' },
   ]}
 />
 
 <Quiz
-  question="A row is wrapped in <code>React.memo</code>, and the parent renders <code>&lt;Row item={item} style={{ margin: 4 }} /&gt;</code>. How many rows skip rendering when the parent re-renders?"
+  question="A row is wrapped in <code>React.memo</code>, and the parent renders <code>&amp;lt;Row item={item} style={{ margin: 4 }} /&amp;gt;</code>. How many rows skip rendering when the parent re-renders?"
   options={[
     { text: 'All of them, because the row is memoized.', why: 'memo compares each prop. <code>{{ margin: 4 }}</code> is a new object every render, so the comparison always fails.' },
     { text: 'None of them.', correct: true, why: 'In the inline run, every one of the 140 memo rows rendered on every update, no faster than without memo. Create the style once outside render.' },

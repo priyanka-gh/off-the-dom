@@ -96,7 +96,7 @@ The `Set-Cookie` from `/setcookie` was sent back on the next request without any
 
 ## Offline
 
-`navigator.onLine` was `undefined` and there is no `window` to listen on for `online` and `offline` events. The usual replacement is `@react-native-community/netinfo` (12.0.1 here). The script turned on airplane mode with `adb shell cmd connectivity airplane-mode enable`, tapped a button, and turned it off again. Logs were read from logcat, because the connection to Metro goes down with the network.
+`navigator.onLine` was `undefined`. `window` exists, but it has no `addEventListener`, so you cannot listen for `online` and `offline` events either. The usual replacement is `@react-native-community/netinfo` (12.0.1 here). The script turned on airplane mode with `adb shell cmd connectivity airplane-mode enable`, tapped a button, and turned it off again. Logs were read from logcat, because the connection to Metro goes down with the network.
 
 <Verdict side="native" command="sh network.sh   (airplane mode on, then off)" outcome="output">
 ```text

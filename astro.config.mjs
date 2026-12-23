@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 // Replace with the real domain before deploying: canonical URLs and the sitemap use it.
 export default defineConfig({
   site: 'https://example.com',
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx(), sitemap({ filter: (page) => !page.endsWith('/kit/') })],
   markdown: {
     shikiConfig: {
       themes: { light: 'github-light', dark: 'one-dark-pro' },

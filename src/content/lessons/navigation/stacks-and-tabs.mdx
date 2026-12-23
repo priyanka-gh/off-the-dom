@@ -28,7 +28,7 @@ Here the Feed tab's stack holds List, Post 2 and Post 3, with Post 3 on top. The
 
 ## Tabs mount late and stay mounted
 
-<Verdict side="native" command="sh gestures.sh   (tab steps)" outcome="output">
+<Verdict side="native" command="sh gestures.sh   (tab steps, note added in brackets)" outcome="output">
 ```text
 ## start
       List mounted (instance #2)
@@ -64,7 +64,7 @@ Three behaviours show up:
 
 The stack gives you several ways to open a screen. They differ in what happens when a screen with the same name is already in the stack, and the run was not what I expected.
 
-<Verdict side="native" command="sh gestures.sh   (stack steps)" outcome="output">
+<Verdict side="native" command="sh gestures.sh   (stack steps, notes added in brackets)" outcome="output">
 ```text
 ## navigate to post 1
       Post 1 mounted (instance #3)
@@ -128,7 +128,7 @@ The `id` in that code comes from the screen's `getId` option. Give it one and ro
 
 The same steps with `getId` (`StacksTabsGetId.tsx`), each from a fresh start:
 
-<Verdict side="native" command="sh popto.sh; sh pushsame.sh; sh gestures-getid.sh" outcome="output">
+<Verdict side="native" command="sh popto.sh; sh pushsame.sh; sh gestures-getid.sh   (notes added in brackets)" outcome="output">
 ```text
 ## navigate to post 2 from post   (stack is List, Post 1)
       Post 2 mounted (instance #4)

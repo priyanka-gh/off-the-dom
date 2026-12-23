@@ -1,4 +1,4 @@
-open: 8 texts on screen, process 10329
-after the error: 8 texts on screen, process 10329
-home, then the icon: 0 texts on screen, process 10329
-closed, then the icon: 8 texts on screen, process 10647
+open: 8 texts on screen, process 11832
+after the error: 0 texts on screen, process 11832
+home, then the icon: 0 texts on screen, process 11832
+closed, then the icon: 8 texts on screen, process 11979

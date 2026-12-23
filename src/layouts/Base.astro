@@ -30,6 +30,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={site.name} />
     <meta name="twitter:card" content="summary" />
+    <slot name="head" />
     <script is:inline>
       // Light unless the reader has chosen dark. Applied before first paint.
       try {

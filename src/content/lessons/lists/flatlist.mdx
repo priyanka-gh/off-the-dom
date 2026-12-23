@@ -52,7 +52,7 @@ export function windowSizeOrDefault(windowSize: ?number): number {
 
 The list renders 10 rows first, then adds rows in batches of up to 10, with a 50 ms gap between batches, until it has filled its window. By the first frame measured here, two frames after mounting, 20 rows were mounted. `windowSize` is measured in screens: 21 means the visible screen plus up to 10 screens above it and 10 below. At the top of the list there is nothing above, so the window is about 11 screens deep. The list area here is about 810 points tall, so about 12.6 rows per screen, which makes about 139 rows. 140 mounted.
 
-Those are the only rows that exist. The other 9,860 are empty space the list keeps the right size, so the scroll bar is right.
+Those are the only rows that exist. The other 9,860 have no views at all. Unless you tell the list how tall its rows are, it does not leave room for them either: the content ends near the last row it has measured, and grows as you scroll. That matters further down.
 
 ## Rows forget their state
 
@@ -121,7 +121,7 @@ after jump to end: 267 rows mounted now, 267 mounted so far
 ```
 </Verdict>
 
-`scrollToEnd` in `VirtualizedList.js` scrolls to an offset worked out by `getCellMetricsApprox`, an estimate for rows it has not measured. Exactly why it stopped at row 128 in this run was not investigated. The fix is the same as for `scrollToIndex`: with fixed-height rows, `getItemLayout` makes every position exact.
+The reason is in `VirtualizedList.js`. A comment there says that without `getItemLayout`, the empty space after the rendered rows is limited to the last row measured, to stop the user from scrolling into an area that would jump about. So with 140 rows mounted, the content was 140 rows long. Its last screen starts at about row 128, and that is where the list went. The fix is the same as for `scrollToIndex`: with fixed-height rows, `getItemLayout` tells the list every position in advance. (The run tried that for `scrollToIndex` only.)
 
 <Aside title="What did not happen">
 <p>A common warning about virtualized lists is that a fast fling shows blank space before rows render. A fast fling here (a 60 ms swipe, screenshot 0.15 s in) showed rows 97 to 109 fully drawn: with 140 rows rendered ahead, the fling did not outrun them. Faster flings and heavier rows may well outrun it, but this run did not show that, so this chapter does not claim it.</p>
@@ -153,4 +153,4 @@ after jump to end: 267 rows mounted now, 267 mounted so far
 - Rows outside the window are unmounted, and their state is lost. Keep user changes outside the row, keyed by id.
 - The first 10 rows are never unmounted, so test state on rows further down.
 - Give items stable keys, through `keyExtractor` or an `id`.
-- With fixed-height rows, add `getItemLayout`: `scrollToIndex` and `scrollToEnd` then land exactly. Without it, a far `scrollToIndex` threw and `scrollToEnd` fell short.
+- With fixed-height rows, add `getItemLayout`: the list then knows where every row is, and a far `scrollToIndex` landed on it. Without it, `scrollToIndex` threw and `scrollToEnd` fell short.

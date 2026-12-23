@@ -58,7 +58,7 @@ On Feed's List, with nothing left to pop, the run was:
 ```
 </Verdict>
 
-The app was replaced by Expo Go's own home screen. Its activity was still listed by `dumpsys activity`, paused, and React logged no unmount, so the app had been put in the background, not destroyed. In an earlier run, where the script went on pressing back after this point, the phone ended up on its launcher. This is in Expo Go, which hosts your app inside its own activity. A standalone build has no Expo Go home to go to; it has not been tested in this course yet.
+The app was replaced by Expo Go's own home screen. Its activity was still listed by `dumpsys activity`, paused, and React logged no unmount, so the app had been put in the background, not destroyed. In an earlier run, where the script went on pressing back after this point, the phone ended up on its launcher. This is in Expo Go, which hosts your app inside its own activity. A standalone build has no Expo Go home to go to. In the release app of the shipping chapters, which has a single screen, back went straight to the phone's launcher, and the process stayed alive.
 
 React Native's side of this is in `BackHandler.android.js`. Each back press is offered to the registered listeners, newest first, and if none of them returns `true`, React Native hands it back to Android:
 

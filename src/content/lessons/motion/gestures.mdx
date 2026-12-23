@@ -62,7 +62,7 @@ The log shows what happened to their drags. Nothing reached `PanResponder` until
 
 Three blocked runs gave the same picture for orange and green. The violet box's final distance varied, though: 182.7 and 172.0 in the first two runs, 239.4 in the third, against 236.8 with no block. Why it sometimes stopped short was not established.
 
-<Verdict side="native" command="sh drag.sh; NOBLOCK=1 sh drag.sh" outcome="output">
+<Verdict side="native" command="sh drag.sh; NOBLOCK=1 sh drag.sh   (condensed)" outcome="output">
 ```text
 run 2, blocked    during: orange 0.2    violet 172.0   green 0.2    after: orange 250.5   violet 172.0   green 237.9
 run 3, blocked    during: orange 0.2    violet 239.4   green 0.2    after: orange 247.8   violet 239.4   green 241.3

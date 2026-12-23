@@ -1,6 +1,6 @@
 ---
 title: Native modules
-summary: "When there is no package for it, you write some Kotlin or Swift and call it from JavaScript. A module of three functions, 30 lines in all, run in a real build. The same import in Expo Go fails, and the reason why explains what a development build is for."
+summary: "When there is no package for it, you write some Kotlin or Swift and call it from JavaScript. A small module, about 30 lines of Kotlin, run in a real build. The same import in Expo Go fails, and the reason why explains what a development build is for."
 minutes: 11
 ---
 
@@ -15,7 +15,7 @@ You will do this less often than you fear. Look for a package first: Expo's own 
 
 ## The whole module
 
-This one tells you the phone's model and its battery level. It lives inside the app, in `modules/phone-facts`, and has three files that matter. First, the Kotlin:
+This one tells you the phone's model and its battery level. It lives inside the app, in `modules/phone-facts`, and has three files that matter. First, the Kotlin, without its imports:
 
 ```kotlin
 class PhoneFactsModule : Module() {
@@ -90,7 +90,7 @@ Now ask for the module in Expo Go, the app that you have used for most of this c
 
 The JavaScript arrived, and the Kotlin did not. It cannot. Metro sends JavaScript to an app that is already installed. Kotlin has to be compiled into the app, and Expo Go was compiled by Expo, long before you wrote your module.
 
-This error is the most common one in this area, and it always has the same meaning: **the app that is running was built without this module.** You will meet it with packages from npm too, when you install one with native code and do not build again.
+You will meet this error sooner or later, and it nearly always has the same meaning: **the app that is running was built without this module.** It comes with packages from npm too, when you install one with native code and do not build again.
 
 `requireOptionalNativeModule` returns `null` instead of throwing. Use it when your app has something else to offer without the module.
 
@@ -126,7 +126,7 @@ This is where native code differs most from what you know. JavaScript has one th
 - An `AsyncFunction` does not. Files, the network and slow calculations belong there.
 - Only the UI thread may change what is on the screen.
 
-There is one more rule. An error inside `Function` reaches your `catch` as a JavaScript error. An error in work that you started on another thread does not, and it ends the app. The chapter on native crashes does this on purpose, with a third function in this same module.
+There is one more rule. By Expo's design, an error inside `Function` reaches your `catch` as a JavaScript error (this was not run here). An error in work that you started on another thread does not, and it ends the app. The chapter on native crashes does this on purpose, with a third function in this same module.
 
 <Aside title="And the iPhone">
 <p>The same module needs a Swift file, with nearly the same words: <code>Name</code>, <code>Function</code>, <code>AsyncFunction</code>. This one was written for Android only, because the test machine cannot build for iOS. On an iPhone, <code>requireNativeModule</code> would throw the error that you saw above, so a module for one platform needs a check of <code>Platform.OS</code>.</p>

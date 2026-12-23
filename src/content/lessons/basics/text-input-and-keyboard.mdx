@@ -38,7 +38,7 @@ export function Name() {
     <TextInput
       value={name}
       onChangeText={setName}
-      onSubmitEditing={() => save(name)}
+      onSubmitEditing={(e) => save(e.nativeEvent.text)}
     />
   );
 }
@@ -46,7 +46,7 @@ export function Name() {
 </Fragment>
 </Compare>
 
-A controlled input works the way you know: `value` plus a change handler. The handler gets the new text as a plain string, so `setName` can be passed straight in. (`onChange` exists too, with the text in `e.nativeEvent.text`, but there is no `e.target.value`.) There is no `<form>` and no submit event; the keyboard's action key calls `onSubmitEditing` on the input itself.
+A controlled input works the way you know: `value` plus a change handler. The handler gets the new text as a plain string, so `setName` can be passed straight in. (`onChange` exists too, with the text in `e.nativeEvent.text`, but there is no `e.target.value`.) There is no `<form>` and no submit event; the keyboard's action key calls `onSubmitEditing` on the input itself. Take the text from that event, as above, and not from state: state can still be a few letters behind when the key is pressed, as the chapter on porting a web app shows.
 
 The runs below were made in Expo Go (Expo SDK 58, React Native 0.88.2) on an Android 15 emulator, typing with `adb shell input text` and tapping with `adb shell input tap` (`snippets/basics/text-input-and-keyboard/gestures.sh`). Input A is the controlled input above, with every event logged:
 
