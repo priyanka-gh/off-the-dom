@@ -1,0 +1,9 @@
+.page { max-width: 30rem; margin: 0 auto; padding: 1rem; font-family: sans-serif; }
+form { display: flex; gap: 0.5rem; }
+form input { flex: 1; padding: 0.6rem; font-size: 1rem; }
+form button { padding: 0.6rem 1rem; background: #ffa300; border: 0; border-radius: 6px; }
+label { display: block; margin: 1rem 0; }
+ul { list-style: none; padding: 0; }
+li { padding: 0.8rem 0; border-bottom: 1px solid #ddd; cursor: pointer; }
+li:hover { background: #fff5e0; }
+li.fixed { text-decoration: line-through; color: #888; }

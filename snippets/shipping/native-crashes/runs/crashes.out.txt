@@ -1,0 +1,48 @@
+== JavaScript error
+   process before: 7850
+   script: tap "JavaScript error"
+   process gone after about 0 s
+[TypeError: Cannot read property 'title' of undefined]
+FATAL EXCEPTION: expo-updates-error-recovery
+Process: dev.offthedom.pothole, PID: 7850
+com.facebook.react.common.JavascriptException: TypeError: Cannot read property 'title' of undefined, stack:
+onPress@1:687371
+_performTransitionSideEffects@1:465024
+_receiveSignal@1:464476
+onResponderRelease@1:648801
+dispatchResponderEvent@1:252527
+processResponderEvent@1:254096
+dispatchNativeEvent@1:251726
+anonymous@1:613123
+== Render error
+   process before: 7956
+   script: tap "Render error"
+   process gone after about 11 s
+{ [TypeError: Cannot read property 'title' of undefined]
+  componentStack: '\n    at App (address at index.android.bundle:1:578339)\n    at RCTView (<anonymous>)\n    at View (address at index.android.bundle:1:407579)\n    at AppContainer (address at index.
+  isComponentError: true }
+FATAL EXCEPTION: expo-updates-error-recovery
+Process: dev.offthedom.pothole, PID: 7956
+com.facebook.react.common.JavascriptException: TypeError: Cannot read property 'title' of undefined
+
+This error is located at:
+    at App (address at index.android.bundle:1:578339)
+    at RCTView (<anonymous>)
+    at View (address at index.android.bundle:1:407579)
+    at AppContainer (address at index.android.bundle:1:407397), stack:
+== Native crash
+   process before: 8073
+   script: tap "Native crash"
+   process gone after about 0 s
+FATAL EXCEPTION: main
+Process: dev.offthedom.pothole, PID: 8073
+java.lang.NullPointerException
+	at nj.run(r8-map-id-ad2c5d61d7e499ff7a70e4fffcd3dd9d6bd3fe410e20556e95435be56d306b20:7)
+	at android.os.Handler.handleCallback(Handler.java:959)
+	at android.os.Handler.dispatchMessage(Handler.java:100)
+	at android.os.Looper.loopOnce(Looper.java:232)
+	at android.os.Looper.loop(Looper.java:317)
+	at android.app.ActivityThread.main(ActivityThread.java:8705)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)

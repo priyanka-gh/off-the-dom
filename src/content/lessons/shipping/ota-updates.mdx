@@ -1,0 +1,166 @@
+---
+title: Over-the-air updates
+summary: "Changing an installed app without the store. A 1.5 MB file replaced the JavaScript in a release build, after a restart and not before. The same update was refused for another runtime version, and that refusal is the safety catch."
+minutes: 10
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+import Flow from '../../../components/Flow.astro';
+
+You find a typo on the pay button, an hour after release. On the web you would have fixed it before finishing your coffee. In the store, there is a new build, a review, and then a wait until people update.
+
+There is a shorter way for some changes. Your app is native code plus a file of JavaScript, and that file can be replaced. The package for it is `expo-updates`. This chapter does it by hand, with an update server of about 40 lines, so that you can see every step.
+
+## The pieces
+
+- An installed release app, called "Bundle A" here. It has the address of an update server compiled in.
+- A change to the JavaScript. Here, the label becomes "Bundle B".
+- `npx expo export`, which builds only the JavaScript and the images. It took 32 seconds. There is no Gradle and no signing.
+- A server that says which update is the newest.
+
+In `app.json`:
+
+```json
+"runtimeVersion": { "policy": "appVersion" },
+"updates": { "url": "http://10.0.2.2:8095/manifest", "checkAutomatically": "NEVER" }
+```
+
+`NEVER` is for this test, so that nothing happens until a button is pressed. Normally the app looks for an update each time it starts.
+
+## Getting the update
+
+The button runs this:
+
+```tsx
+const found = await Updates.checkForUpdateAsync();
+if (!found.isAvailable) return;
+await Updates.fetchUpdateAsync();
+```
+
+And this is what the app logged, followed by what the server saw:
+
+<Verdict side="native" command="sh ota.sh" outcome="output">
+```text
+[app] checkForUpdateAsync: isAvailable true
+[app] fetchUpdateAsync: isNew true; still running Bundle A
+serving runtime 1.0.0
+GET /manifest  expo-platform: android  expo-runtime-version: 1.0.0  -> update 5407c01b-9f50-43c0-8713-f4396bd185b7
+GET /manifest  expo-platform: android  expo-runtime-version: 1.0.0  -> update 5407c01b-9f50-43c0-8713-f4396bd185b7
+GET /file  _expo/static/js/android/index-<hash>.hbc  1481 KB
+```
+</Verdict>
+
+There were two requests for the manifest, one from each call, and then a single file. The images had not changed, so they were not asked for.
+
+Look at the end of the second line. The update is on the phone, and the app is **still running Bundle A**.
+
+## It starts with the next start
+
+A web page works in the same way: a new version on the server does nothing to a tab that is already open. The app has to load again. `Updates.reloadAsync()` does that at once:
+
+<Verdict side="native" command="sh ota.sh" outcome="works">
+```text
+[app] Bundle B; model Google sdk_gphone64_x86_64, Android 15; __DEV__ false
+[app] runtimeVersion 1.0.0; embedded false; updateId 5407c01b-9f50-43c0-8713-f4396bd185b7
+```
+</Verdict>
+
+<Device
+  shots={[
+    { label: 'Android: downloaded', src: '/shots/shipping/ota-updates/before.png' },
+    { label: 'Android: after reload', src: '/shots/shipping/ota-updates/after.png' },
+  ]}
+  caption="The same installed app, with no visit to a store. The label is the only change."
+/>
+
+`embedded false` says that this JavaScript is not the one that came with the app. It stays, too: with the server switched off and the app started again, it was still Bundle B.
+
+A reload throws away everything on the screen, half-written messages included. Do not do it while somebody is using the app. Download quietly, and let the update start with the next launch. If it is urgent, show a button.
+
+<Says who="tab">So you can refresh, after all.</Says>
+<Says who="phone">When I am asked nicely, and between two things.</Says>
+
+## What you can change
+
+| Over the air | Needs a new build |
+|---|---|
+| JavaScript and TypeScript | Kotlin, Swift, and packages that contain them |
+| Styles, text and images | The app's icon, name and splash screen |
+| Packages that are only JavaScript | Permissions |
+| | A new version of Expo or React Native |
+
+There is a simple test. If you would have to run `prebuild` again, it needs a build.
+
+## The safety catch
+
+What if the new JavaScript calls a native module that the installed app does not have? You saw the answer in the chapter on native modules: `Cannot find native module`. Send that to everybody, and everybody's app breaks at the same time.
+
+`runtimeVersion` is there to prevent it. It is a label for "which native code is in here". The app sends its own with each request, and an update has one too. Here, the server has an update for `2.0.0`, and the app is `1.0.0`:
+
+<Verdict side="native" command="sh ota.sh" outcome="output">
+```text
+[app] checkForUpdateAsync: isAvailable false
+serving runtime 2.0.0
+GET /manifest  expo-platform: android  expo-runtime-version: 1.0.0  -> 204, nothing for that runtime
+```
+</Verdict>
+
+No update, no error, and nothing broken. With the policy `appVersion`, the label is the `version` from `app.json`. So there is a rule to keep: **when native code changes, raise the version.** If you forget, the catch does not catch anything. There is also a policy called `fingerprint`, which works the label out from your native code, so that you cannot forget.
+
+## If the update is bad
+
+An update that fails while it starts would leave people with an app that never opens, and so could never fetch the fix. `expo-updates` watches for this. Its source (`ErrorRecoveryHandler.kt`) shows what it tries, in this order: wait for a newer update, start that one, go back to an older one that worked, and only then crash.
+
+It helps with a bad start only. Once the first screen has appeared, going back to the older one is taken off the list. An update with a broken checkout page will stay until you send another. So test it on a release build first, and send it to a small part of your users before you send it to all.
+
+## Is it allowed?
+
+The chapter on store review quotes both rules. In short: fixes and small changes are common practice, and changing what the app is for is not allowed. The reviewer looked at one app, and users should get that app.
+
+## Who runs the server
+
+<Flow
+  stages={[
+    { title: 'eas update', note: 'exports and uploads', tone: 'js' },
+    { title: 'A channel', note: 'such as production or preview', tone: 'plain' },
+    { title: 'Matching runtime', note: 'other versions get nothing', tone: 'sun' },
+    { title: 'Next launch', note: 'the app starts the update', tone: 'ui' },
+  ]}
+/>
+
+Most people use Expo's own service, EAS Update. It adds what the 40 lines do not have: channels, sending to a percentage of users, and going back with one command. The protocol is public (docs.expo.dev, "Expo Updates"), so you can run a server of your own, as here. If you do, use HTTPS and sign your updates. Whoever controls that address can put code into your app.
+
+<Aside title="What was not run">
+<p>EAS Update needs an account, so its commands come from the documentation. The app, the update and the refusal are real runs, on Android. The server is in <code>snippets/shipping/ota-updates</code>.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="You add a package for Bluetooth, which contains Kotlin, and send the change over the air without raising the version. What happens?"
+  options={[
+    { text: 'Nothing. The update is refused.', why: 'It would be, if the runtime version were different. You did not raise it.' },
+    { text: 'The installed apps get JavaScript that asks for a module they do not have.', correct: true, why: 'The label says that they match, and they do not. New native code needs a new version and a new build.' },
+    { text: 'The update brings the Kotlin with it.', why: 'An update holds only JavaScript and assets.' },
+  ]}
+/>
+
+<Quiz
+  question="fetchUpdateAsync has finished, and the user sees the old text. Why?"
+  options={[
+    { text: 'The download failed.', why: 'The call would have thrown an error.' },
+    { text: 'The new code runs after a reload or at the next start.', correct: true, why: 'In the run, the app was still running Bundle A after the download.' },
+    { text: 'React needs a state change to show it.', why: 'It is a new program, not a new render.' },
+  ]}
+/>
+
+## What to take with you
+
+- JavaScript and images can change without the store. Native code cannot.
+- An update is downloaded first, and used at the next start.
+- `runtimeVersion` keeps updates away from apps that cannot run them. Raise it when native code changes.
+- Going back by itself works only for a failed start. Test updates as you test releases.

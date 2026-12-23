@@ -1,0 +1,20 @@
+== 1. files you wrote, native folders not counted
+  ./app.json
+  ./App.tsx
+  ./assets/icon.png
+  ./index.ts
+  ./package.json
+  ./tsconfig.json
+== 2. expo prebuild, 12 s
+files in android/: 36
+<string name="app_name">Pothole</string>
+CAMERA permission: 0   my comment: 0
+== 3. after a comment added by hand
+<string name="app_name">Pothole</string>
+CAMERA permission: 0   my comment: 1
+== 4. app.json changed, expo prebuild
+<string name="app_name">Pothole Pro</string>
+CAMERA permission: 1   my comment: 0
+== 5. expo prebuild --clean
+<string name="app_name">Pothole Pro</string>
+CAMERA permission: 1   my comment: 0

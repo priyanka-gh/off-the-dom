@@ -1,0 +1,27 @@
+[TypeError: Cannot read property 'title' of undefined]
+FATAL EXCEPTION: expo-updates-error-recovery
+Process: dev.offthedom.pothole, PID: 7850
+com.facebook.react.common.JavascriptException: TypeError: Cannot read property 'title' of undefined, stack:
+onPress@1:687371
+_performTransitionSideEffects@1:465024
+_receiveSignal@1:464476
+onResponderRelease@1:648801
+dispatchResponderEvent@1:252527
+processResponderEvent@1:254096
+dispatchNativeEvent@1:251726
+anonymous@1:613123
+batchedUpdatesImpl@1:364522
+batchedUpdates$1@1:261870
+dispatchEvent@1:262331
+
+	at com.facebook.react.modules.core.ExceptionsManagerModule.reportException(r8-map-id-ad2c5d61d7e499ff7a70e4fffcd3dd9d6bd3fe410e20556e95435be56d306b20:104)
+	at com.facebook.jni.NativeRunnable.run(Native Method)
+	at android.os.Handler.handleCallback(Handler.java:959)
+	at android.os.Handler.dispatchMessage(Handler.java:100)
+	at com.facebook.react.bridge.queue.MessageQueueThreadHandler.dispatchMessage(r8-map-id-ad2c5d61d7e499ff7a70e4fffcd3dd9d6bd3fe410e20556e95435be56d306b20:4)
+	at android.os.Looper.loopOnce(Looper.java:232)
+	at android.os.Looper.loop(Looper.java:317)
+	at com.facebook.react.bridge.queue.MessageQueueThreadImpl$Companion.startNewBackgroundThread$lambda$0(r8-map-id-ad2c5d61d7e499ff7a70e4fffcd3dd9d6bd3fe410e20556e95435be56d306b20:29)
+	at com.facebook.react.bridge.queue.MessageQueueThreadImpl$Companion.a(r8-map-id-ad2c5d61d7e499ff7a70e4fffcd3dd9d6bd3fe410e20556e95435be56d306b20:1)
+	at hn.run(r8-map-id-ad2c5d61d7e499ff7a70e4fffcd3dd9d6bd3fe410e20556e95435be56d306b20:312)
+	at java.lang.Thread.run(Thread.java:1012)

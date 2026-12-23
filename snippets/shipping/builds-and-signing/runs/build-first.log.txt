@@ -544,4 +544,374 @@ Done writing sourcemap output
 snippets/shipping/app/node_modules/expo-modules-core/android/src/main/AndroidManifest.xml:8:9-11:45 Warning:
 	meta-data#com.facebook.soloader.enabled@android:value was tagged at AndroidManifest.xml:8 to replace other declarations but no other declaration present
 
-> Task :exp
+> Task :expo-modules-core:copyReleaseJniLibsProjectOnly
+> Task :app:processReleaseNavigationResources
+> Task :app:parseReleaseLocalResources
+> Task :app:mergeReleaseResources
+> Task :app:mergeReleaseArtProfile
+> Task :app:generateReleaseRFile
+> Task :app:compileReleaseNavigationResources
+> Task :app:checkReleaseAarMetadata
+
+> Task :app:processReleaseMainManifest
+snippets/shipping/app/android/app/src/main/AndroidManifest.xml Warning:
+	provider#expo.modules.filesystem.FileSystemFileProvider@android:authorities was tagged at AndroidManifest.xml:0 to replace other declarations but no other declaration present
+
+> Task :app:expoReleaseOverrideMaxSdkConflicts
+[33m---------- Expo Max Sdk Override Plugin ----------[0m
+[32m>>> No 'android:maxSdkVersion' conflicts found[0m
+[33m--------------------------------------------------[0m
+
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :expo:mergeReleaseResources
+> Task :expo:checkReleaseAarMetadata
+> Task :app:mergeReleaseNativeLibs
+> Task :app:stripReleaseDebugSymbols
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata
+> Task :expo-modules-core:mapReleaseSourceSetPaths
+> Task :expo-modules-core:generateReleaseAssets UP-TO-DATE
+> Task :expo-modules-core:compileReleaseLibraryResources
+> Task :expo-modules-core:mergeReleaseAssets
+> Task :expo-modules-core:extractProguardFiles
+> Task :expo-modules-core:prepareLintJarForPublish
+> Task :expo-modules-core:extractDeepLinksForAarRelease
+> Task :expo-modules-core:writeReleaseLintModelMetadata
+> Task :expo-modules-core:checkReleaseAarMetadata
+> Task :expo-modules-core:stripReleaseDebugSymbols
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:processReleaseResources
+> Task :expo:verifyReleaseResources
+> Task :expo-modules-core:mergeReleaseResources
+> Task :expo-modules-core:copyReleaseJniLibsProjectAndLocalJars
+> Task :app:optimizeReleaseResources
+> Task :expo-modules-core:verifyReleaseResources
+> Task :expo-modules-core:compileReleaseKotlin
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/CppType.kt:42:23 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/JavaCallback.kt:38:10 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/JavaCallback.kt:96:45 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:49:15 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:64:30 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:66:14 'constructor(byteBuffer: ByteBuffer): NativeArrayBuffer' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:74:39 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:75:7 'constructor(byteBuffer: ByteBuffer): NativeArrayBuffer' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:80:37 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:86:47 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:92:23 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:92:43 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:95:41 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/jni/NativeArrayBuffer.kt:105:14 'constructor(byteBuffer: ByteBuffer): NativeArrayBuffer' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/types/ColorCompat.kt:115:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+- To opt in to applying to both value parameter and field, add '-Xannotation-default-target=param-property' to your compiler arguments.
+- To keep applying to the value parameter only, use the '@param:' annotation target.
+
+See https://youtrack.jetbrains.com/issue/KT-73255 for more details.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/types/JSTypeConverter.kt:7:8 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/types/JSTypeConverter.kt:245:55 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/types/JSTypeConverter.kt:247:19 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/types/ReturnType.kt:6:8 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/types/ReturnType.kt:45:5 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/types/TypeConverterProvider.kt:19:8 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/types/TypeConverterProvider.kt:254:7 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+
+> Task :expo-modules-core:compileReleaseJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :expo-modules-core:mergeReleaseGeneratedProguardFiles
+> Task :expo-modules-core:exportReleaseConsumerProguardFiles
+> Task :expo-modules-core:processReleaseJavaRes
+> Task :expo-modules-core:bundleLibCompileToJarRelease
+> Task :expo-modules-core:bundleLibRuntimeToJarRelease
+> Task :expo-structured-headers:compileReleaseKotlin NO-SOURCE
+> Task :expo-json-utils:compileReleaseKotlin
+> Task :expo-json-utils:compileReleaseJavaWithJavac NO-SOURCE
+> Task :expo-json-utils:bundleLibCompileToJarRelease
+> Task :expo-updates-interface:compileReleaseKotlin
+> Task :expo-updates-interface:compileReleaseJavaWithJavac NO-SOURCE
+> Task :expo-updates-interface:bundleLibCompileToJarRelease
+> Task :expo-eas-client:compileReleaseKotlin
+> Task :expo-eas-client:compileReleaseJavaWithJavac NO-SOURCE
+> Task :expo-eas-client:bundleLibCompileToJarRelease
+> Task :expo-eas-client:mergeReleaseGeneratedProguardFiles
+> Task :expo-eas-client:exportReleaseConsumerProguardFiles
+> Task :expo-json-utils:mergeReleaseGeneratedProguardFiles
+> Task :expo-json-utils:exportReleaseConsumerProguardFiles
+> Task :expo-updates-interface:mergeReleaseGeneratedProguardFiles
+> Task :expo-updates-interface:exportReleaseConsumerProguardFiles
+> Task :expo-eas-client:bundleLibRuntimeToJarRelease
+> Task :expo-json-utils:bundleLibRuntimeToJarRelease
+> Task :expo-structured-headers:compileReleaseJavaWithJavac
+> Task :expo-updates-interface:bundleLibRuntimeToJarRelease
+> Task :expo-eas-client:processReleaseJavaRes
+> Task :expo-structured-headers:mergeReleaseGeneratedProguardFiles
+> Task :expo-structured-headers:bundleLibCompileToJarRelease
+> Task :expo-structured-headers:exportReleaseConsumerProguardFiles
+> Task :expo-json-utils:processReleaseJavaRes
+> Task :expo-structured-headers:bundleLibRuntimeToJarRelease
+> Task :expo-structured-headers:processReleaseJavaRes NO-SOURCE
+> Task :expo-updates-interface:processReleaseJavaRes
+> Task :expo-eas-client:createFullJarRelease
+> Task :expo-json-utils:createFullJarRelease
+> Task :expo-structured-headers:createFullJarRelease
+> Task :expo-updates-interface:createFullJarRelease
+> Task :expo-constants:compileReleaseKotlin
+> Task :expo-constants:compileReleaseJavaWithJavac NO-SOURCE
+> Task :phone-facts:compileReleaseKotlin
+> Task :phone-facts:compileReleaseJavaWithJavac NO-SOURCE
+> Task :phone-facts:bundleLibCompileToJarRelease
+> Task :expo-constants:mergeReleaseGeneratedProguardFiles
+> Task :expo-modules-core:generateReleaseLintModel
+> Task :phone-facts:mergeReleaseGeneratedProguardFiles
+> Task :expo-constants:bundleLibCompileToJarRelease
+> Task :expo-constants:bundleLibRuntimeToJarRelease
+> Task :phone-facts:bundleLibRuntimeToJarRelease
+> Task :expo-constants:processReleaseJavaRes
+> Task :phone-facts:processReleaseJavaRes
+> Task :expo-constants:createFullJarRelease
+
+> Task :expo-manifests:compileReleaseKotlin
+w: file://snippets/shipping/app/node_modules/expo-manifests/android/src/main/java/expo/modules/manifests/core/EmbeddedManifest.kt:19:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file://snippets/shipping/app/node_modules/expo-manifests/android/src/main/java/expo/modules/manifests/core/EmbeddedManifest.kt:19:86 'fun getLegacyID(): String' is deprecated. Prefer scopeKey or projectId depending on use case.
+w: file://snippets/shipping/app/node_modules/expo-manifests/android/src/main/java/expo/modules/manifests/core/ExpoUpdatesManifest.kt:16:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file://snippets/shipping/app/node_modules/expo-manifests/android/src/main/java/expo/modules/manifests/core/Manifest.kt:13:3 Deprecations and opt-ins on a method overridden from 'Any' may not be reported.
+w: file://snippets/shipping/app/node_modules/expo-manifests/android/src/main/java/expo/modules/manifests/core/Manifest.kt:15:12 'fun getRawJson(): JSONObject' is deprecated. Prefer to use specific field getters.
+
+> Task :expo-manifests:compileReleaseJavaWithJavac NO-SOURCE
+> Task :expo-manifests:bundleLibCompileToJarRelease
+> Task :expo-modules-core:createFullJarRelease
+> Task :expo-manifests:mergeReleaseGeneratedProguardFiles
+> Task :expo-manifests:exportReleaseConsumerProguardFiles
+> Task :expo-manifests:bundleLibRuntimeToJarRelease
+> Task :expo-manifests:processReleaseJavaRes
+> Task :expo-constants:generateReleaseLintModel
+> Task :expo-manifests:createFullJarRelease
+> Task :expo-log-box:compileReleaseKotlin
+> Task :expo-log-box:compileReleaseJavaWithJavac
+> Task :phone-facts:exportReleaseConsumerProguardFiles
+> Task :expo-log-box:mergeReleaseGeneratedProguardFiles
+> Task :expo-log-box:bundleLibCompileToJarRelease
+> Task :expo-log-box:exportReleaseConsumerProguardFiles
+> Task :expo-log-box:processReleaseJavaRes
+> Task :expo-log-box:bundleLibRuntimeToJarRelease
+> Task :expo-updates-interface:generateReleaseLintModel
+
+> Task :expo-dom-webview:compileReleaseKotlin
+w: file://snippets/shipping/app/node_modules/@expo/dom-webview/android/src/main/java/expo/modules/webview/DomWebView.kt:200:16 'var allowFileAccessFromFileURLs: Boolean' is deprecated. Deprecated in Java.
+w: file://snippets/shipping/app/node_modules/@expo/dom-webview/android/src/main/java/expo/modules/webview/DomWebView.kt:254:18 'fun executeOnJavaScriptThread(runnable: Runnable): Unit' is deprecated. Use RuntimeContext.schedule instead.
+
+> Task :phone-facts:createFullJarRelease
+> Task :phone-facts:generateReleaseLintModel
+> Task :expo-constants:exportReleaseConsumerProguardFiles
+> Task :expo-dom-webview:compileReleaseJavaWithJavac NO-SOURCE
+> Task :expo-dom-webview:bundleLibCompileToJarRelease
+> Task :expo-dom-webview:mergeReleaseGeneratedProguardFiles
+> Task :expo-dom-webview:exportReleaseConsumerProguardFiles
+> Task :expo-dom-webview:bundleLibRuntimeToJarRelease
+> Task :expo-dom-webview:processReleaseJavaRes
+> Task :expo-dom-webview:createFullJarRelease
+> Task :expo-dom-webview:generateReleaseLintModel
+> Task :expo-structured-headers:generateReleaseLintModel
+> Task :expo-log-box:generateReleaseLintModel
+> Task :expo-log-box:createFullJarRelease
+> Task :expo-constants:extractReleaseAnnotations
+> Task :expo-eas-client:extractReleaseAnnotations
+> Task :expo-json-utils:extractReleaseAnnotations
+> Task :expo-manifests:extractReleaseAnnotations
+> Task :expo-log-box:extractReleaseAnnotations
+> Task :expo-dom-webview:extractReleaseAnnotations
+> Task :expo-dom-webview:mergeReleaseConsumerProguardFiles
+> Task :expo-manifests:mergeReleaseConsumerProguardFiles
+> Task :expo-constants:mergeReleaseConsumerProguardFiles
+> Task :expo-log-box:mergeReleaseConsumerProguardFiles
+> Task :expo-eas-client:generateReleaseLintModel
+> Task :expo-eas-client:mergeReleaseConsumerProguardFiles
+> Task :expo-json-utils:generateReleaseLintModel
+> Task :expo-manifests:generateReleaseLintModel
+> Task :expo-json-utils:mergeReleaseConsumerProguardFiles
+> Task :expo-modules-core:extractReleaseAnnotations
+> Task :expo-modules-core:mergeReleaseConsumerProguardFiles
+> Task :expo-json-utils:mergeReleaseJavaResource
+> Task :expo-manifests:mergeReleaseJavaResource
+> Task :expo-constants:mergeReleaseJavaResource
+> Task :expo-dom-webview:mergeReleaseJavaResource
+> Task :expo-log-box:mergeReleaseJavaResource
+> Task :expo-modules-core:mergeReleaseJavaResource
+> Task :expo-eas-client:mergeReleaseJavaResource
+> Task :expo-json-utils:syncReleaseLibJars
+> Task :expo-eas-client:syncReleaseLibJars
+> Task :expo-constants:syncReleaseLibJars
+> Task :expo-manifests:syncReleaseLibJars
+> Task :expo-log-box:syncReleaseLibJars
+> Task :expo-json-utils:bundleReleaseLocalLintAar
+> Task :expo-eas-client:bundleReleaseLocalLintAar
+> Task :expo-constants:bundleReleaseLocalLintAar
+> Task :expo-manifests:bundleReleaseLocalLintAar
+> Task :expo-dom-webview:syncReleaseLibJars
+> Task :expo-log-box:bundleReleaseLocalLintAar
+> Task :expo-dom-webview:bundleReleaseLocalLintAar
+> Task :phone-facts:extractReleaseAnnotations
+> Task :expo-updates-interface:extractReleaseAnnotations
+> Task :phone-facts:mergeReleaseConsumerProguardFiles
+> Task :expo-structured-headers:extractReleaseAnnotations
+> Task :expo-updates-interface:mergeReleaseConsumerProguardFiles
+> Task :expo-structured-headers:mergeReleaseConsumerProguardFiles
+> Task :phone-facts:mergeReleaseJavaResource
+> Task :expo-dom-webview:generateReleaseLintVitalModel
+> Task :expo-constants:generateReleaseLintVitalModel
+> Task :expo-updates-interface:mergeReleaseJavaResource
+> Task :expo-eas-client:generateReleaseLintVitalModel
+> Task :expo-structured-headers:mergeReleaseJavaResource
+> Task :phone-facts:syncReleaseLibJars
+> Task :expo-json-utils:generateReleaseLintVitalModel
+> Task :expo-updates-interface:syncReleaseLibJars
+> Task :phone-facts:bundleReleaseLocalLintAar
+> Task :expo-manifests:generateReleaseLintVitalModel
+> Task :expo-constants:bundleReleaseAar
+> Task :expo-updates-interface:bundleReleaseLocalLintAar
+> Task :expo-structured-headers:syncReleaseLibJars
+> Task :expo-structured-headers:bundleReleaseLocalLintAar
+> Task :expo-log-box:generateReleaseLintVitalModel
+> Task :expo-constants:assembleRelease
+> Task :expo-eas-client:bundleReleaseAar
+> Task :expo-eas-client:assembleRelease
+> Task :phone-facts:generateReleaseLintVitalModel
+> Task :expo-updates-interface:generateReleaseLintVitalModel
+> Task :expo-structured-headers:generateReleaseLintVitalModel
+> Task :expo-log-box:bundleReleaseAar
+> Task :expo-log-box:assembleRelease
+> Task :expo-updates-interface:bundleReleaseAar
+> Task :expo-manifests:bundleReleaseAar
+> Task :expo-manifests:assembleRelease
+> Task :expo-updates-interface:assembleRelease
+> Task :expo-dom-webview:bundleReleaseAar
+> Task :expo-dom-webview:assembleRelease
+> Task :expo-structured-headers:bundleReleaseAar
+> Task :expo-structured-headers:assembleRelease
+> Task :phone-facts:bundleReleaseAar
+> Task :phone-facts:assembleRelease
+> Task :expo-json-utils:bundleReleaseAar
+> Task :expo-json-utils:assembleRelease
+> Task :expo-modules-core:syncReleaseLibJars
+> Task :expo-modules-core:bundleReleaseLocalLintAar
+> Task :expo-eas-client:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-log-box:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-dom-webview:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-json-utils:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-constants:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-modules-core:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-manifests:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-structured-headers:lintVitalAnalyzeRelease SKIPPED
+> Task :phone-facts:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-updates-interface:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-modules-core:generateReleaseLintVitalModel
+> Task :expo-modules-core:bundleReleaseAar
+> Task :expo-modules-core:assembleRelease
+> Task :expo-updates:kspReleaseKotlin
+
+> Task :expo-updates:compileReleaseKotlin
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/UpdatesConfiguration.kt:345:13 'fun get(p0: String!): Any?' is deprecated. Deprecated in Java.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/UpdatesDevLauncherController.kt:221:133 'fun getRawJson(): JSONObject' is deprecated. Prefer to use specific field getters.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/UpdatesModule.kt:48:5 'fun Constants(legacyConstantsProvider: () -> Map<String, Any?>): Unit' is deprecated. Use `Constant` or `Property` instead.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/UpdatesModule.kt:101:38 'fun toString(): String' is deprecated. Prefer to use specific field getters.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/db/Converters.kt:64:30 Java type mismatch: inferred type is 'ByteArray?', but 'ByteArray' was expected.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/db/DatabaseIntegrityCheck.kt:38:39 Java type mismatch: inferred type is 'String?', but 'String' was expected.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/db/Reaper.kt:83:41 Java type mismatch: inferred type is 'String?', but 'String' was expected.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/loader/Loader.kt:269:65 Java type mismatch: inferred type is 'String?', but 'String' was expected.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/loader/LoaderTask.kt:370:101 'fun getRawJson(): JSONObject' is deprecated. Prefer to use specific field getters.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/manifest/EmbeddedUpdate.kt:33:89 'fun getRawJson(): JSONObject' is deprecated. Prefer to use specific field getters.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/manifest/ExpoUpdatesUpdate.kt:39:92 'fun getRawJson(): JSONObject' is deprecated. Prefer to use specific field getters.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/manifest/ExpoUpdatesUpdate.kt:107:43 'fun getRawJson(): JSONObject' is deprecated. Prefer to use specific field getters.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/procedures/CheckForUpdateProcedure.kt:143:100 'fun getRawJson(): JSONObject' is deprecated. Prefer to use specific field getters.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/procedures/CheckForUpdateProcedure.kt:176:100 'fun getRawJson(): JSONObject' is deprecated. Prefer to use specific field getters.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/procedures/StartupProcedure.kt:164:36 'fun getCurrentState(): UpdatesStateValue' is deprecated. Avoid needing to access current state to know how to transition to next state.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/procedures/StartupProcedure.kt:198:34 'fun getCurrentState(): UpdatesStateValue' is deprecated. Avoid needing to access current state to know how to transition to next state.
+w: file://snippets/shipping/app/node_modules/expo-updates/android/src/main/java/expo/modules/updates/procedures/StateMachineSerialExecutorQueue.kt:64:45 'fun getCurrentState(): UpdatesStateValue' is deprecated. Avoid needing to access current state to know how to transition to next state.
+
+> Task :expo-updates:compileReleaseJavaWithJavac
+> Task :expo-updates:mergeReleaseGeneratedProguardFiles
+> Task :expo-updates:exportReleaseConsumerProguardFiles
+> Task :expo-updates:processReleaseJavaRes
+> Task :expo-updates:bundleLibCompileToJarRelease
+> Task :expo-updates:bundleLibRuntimeToJarRelease
+> Task :expo-updates:generateReleaseLintModel
+> Task :expo-updates:createFullJarRelease
+> Task :expo-updates:extractReleaseAnnotations
+> Task :expo-updates:mergeReleaseConsumerProguardFiles
+> Task :expo-updates:lintVitalAnalyzeRelease SKIPPED
+> Task :expo-updates:mergeReleaseJavaResource
+> Task :expo-updates:generateReleaseLintVitalModel
+> Task :expo-updates:syncReleaseLibJars
+> Task :expo-updates:bundleReleaseLocalLintAar
+> Task :expo-updates:bundleReleaseAar
+> Task :expo-updates:assembleRelease
+
+> Task :expo:compileReleaseKotlin
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/ExpoModulesPackage.kt:34:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:22:8 'class ReactInstanceManager : Any' is deprecated. Deprecated in Java.
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:103:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:103:43 'class ReactInstanceManager : Any' is deprecated. Deprecated in Java.
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt:104:21 'val reactInstanceManager: ReactInstanceManager' is deprecated. Deprecated in Java.
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt:15:8 'class NativeArrayBuffer : Destructible' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt:33:39 'constructor(reactContext: ReactContext): ForwardingCookieHandler' is deprecated. Use the default constructor.
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/fetch/ExpoFetchModule.kt:117:27 'constructor(byteBuffer: ByteBuffer): NativeArrayBuffer' is deprecated. Use ArrayBuffer instead.
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/fetch/NativeResponse.kt:45:16 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file://snippets/shipping/app/node_modules/expo/android/src/main/java/expo/modules/fetch/NativeResponse.kt:47:11 'fun deallocate(): Unit' is deprecated. Use sharedObjectDidRelease() instead.
+
+> Task :expo:compileReleaseJavaWithJavac NO-SOURCE
+> Task :expo:mergeReleaseGeneratedProguardFiles
+> Task :expo:exportReleaseConsumerProguardFiles
+> Task :expo:bundleLibCompileToJarRelease
+> Task :expo:processReleaseJavaRes
+> Task :expo:bundleLibRuntimeToJarRelease
+> Task :expo:createFullJarRelease
+> Task :expo:generateReleaseLintModel
+> Task :expo:extractReleaseAnnotations
+> Task :expo:mergeReleaseConsumerProguardFiles
+> Task :expo:lintVitalAnalyzeRelease SKIPPED
+> Task :expo:mergeReleaseJavaResource
+> Task :expo:syncReleaseLibJars
+> Task :expo:bundleReleaseLocalLintAar
+> Task :expo:generateReleaseLintVitalModel
+> Task :expo:bundleReleaseAar
+> Task :expo:assembleRelease
+
+> Task :app:compileReleaseKotlin
+w: file://snippets/shipping/app/android/app/src/main/java/dev/offthedom/pothole/MainActivity.kt:36:20 'constructor(activity: ReactActivity, mainComponentName: String, fabricEnabled: Boolean): DefaultReactActivityDelegate' is deprecated. Creating DefaultReactActivityDelegate with flags is deprecated.
+
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseJavaResource
+> Task :app:generateReleaseLintVitalReportModel
+The Daemon will expire after the build after running out of JVM Metaspace.
+The project memory settings are likely not configured or are configured to an insufficient value.
+The daemon will restart for the next build, which may increase subsequent build times.
+These settings can be adjusted by setting 'org.gradle.jvmargs' in 'gradle.properties'.
+The currently configured max heap space is '2 GiB' and the configured max metaspace is '512 MiB'.
+For more information on how to set these values, please refer to https://docs.gradle.org/9.4.1/userguide/build_environment.html#sec:configuring_jvm_memory in the Gradle documentation.
+To disable this warning, set 'org.gradle.daemon.performance.disable-logging=true'.
+Daemon will be stopped at the end of the build after running out of JVM Metaspace
+> Task :app:minifyReleaseWithR8
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+[Incubating] Problems report is available at: file://snippets/shipping/app/android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 16m 32s
+566 actionable tasks: 566 executed
+took 994 s

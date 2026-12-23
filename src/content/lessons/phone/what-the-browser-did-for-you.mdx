@@ -1,0 +1,171 @@
+---
+title: What the browser was doing for you
+summary: "Selecting text, moving with Tab, telling a screen reader what a button is, carrying on after an error: you never wrote any of it. Six things Chrome did by itself, and what happened to each on a phone."
+minutes: 10
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+You have shipped features you never wrote. Somebody copied an order number from your page. Somebody else filled in your form with the Tab key. A handler threw an error, and the rest of the page kept working. The browser did all that, and on a phone the browser is gone.
+
+This chapter checks a few of those gifts, first in Chrome and then on Android.
+
+## What Chrome does with a plain page
+
+A page with a paragraph, two buttons, an input and a link. No libraries, and nothing special in the code:
+
+<Verdict side="web" command="node web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+double click selected: "Hello"
+after two Tabs, focus is on: ok
+page error: Cannot read properties of undefined (reading 'title')
+after a handler threw, the next button says: "Still works"
+after the link: scrolled to 2513, URL ends #end
+```
+</Verdict>
+
+Selecting, moving the focus, surviving an error, and jumping to a place in the page with a URL for it. That is four features and no code.
+
+## Text cannot be selected
+
+On the phone, a long press on a `<Text>` does nothing. Add `selectable`, and the system's menu appears:
+
+```tsx
+<Text>Plainparagraph</Text>
+<Text selectable>Selectableparagraph</Text>
+```
+
+<Device
+  shots={[
+    { label: 'Android: plain Text', src: '/shots/phone/what-the-browser-did-for-you/held-plain.png' },
+    { label: 'Android: selectable', src: '/shots/phone/what-the-browser-did-for-you/held-selectable.png' },
+  ]}
+  caption="After a long press of 1.2 seconds on the first and then the second line."
+/>
+
+Most text in apps is not selectable, and that is fine for a label. For anything that a person may want to send to somebody, such as an address, a code or an error message, add it.
+
+## A button is not a button until you say so
+
+In HTML, `<button>` tells a screen reader what it is. A `Pressable` is a view that reacts to touch. Here is what Android tells its accessibility tools about two of them, the same except that the second has `role="button"`:
+
+<Verdict side="native" command="sh defaults.sh" outcome="output">
+```text
+text="" class="android.view.ViewGroup" content-desc="Send plain"
+text="Send plain" class="android.widget.TextView" content-desc=""
+text="" class="android.widget.Button" content-desc="Send with role"
+text="Send with role" class="android.widget.TextView" content-desc=""
+```
+</Verdict>
+
+The first is a `ViewGroup`, a box with a name. The second is a `Button`. They look the same on the screen, so you will not see this mistake. Somebody who uses a screen reader will hear it.
+
+```tsx
+<Pressable role="button" onPress={send}>
+  <Text>Send</Text>
+</Pressable>
+```
+
+If you make one `Button` component for your app and put the role in it, you only have to remember this once.
+
+## Font size: this one you still have
+
+People can make the text of the whole phone larger. React Native follows that setting without being asked. With the phone set to 1.5:
+
+<Verdict side="native" command="sh defaults.sh large" outcome="output">
+```text
+[def]    415 ms  plain text: height 35.0, fontScale 1.50
+[def]    416 ms  allowFontScaling={false}: height 27.0
+```
+</Verdict>
+
+At the normal size, both lines are 27 points high. The plain one grew, and the one with `allowFontScaling={false}` did not. You can turn the setting off, and you should not: the person asked for large text because they need it. Test your screens at 1.5 instead. Boxes with a fixed height are what breaks.
+
+## Timers stop when you leave
+
+This app counts every half second. The script presses the home button, waits, and comes back:
+
+<Verdict side="native" command="sh defaults.sh" outcome="output">
+```text
+[def]  33957 ms  background after 57 ticks
+[def]  47249 ms  active; ticks while away: 0
+```
+</Verdict>
+
+It was away for 13 seconds, and there was not a single tick. A browser slows down the timers in a hidden tab. Here they stopped completely. A countdown that counts ticks will be wrong when the user returns, so save the time at which it ends and compare it with the clock:
+
+```tsx
+const left = endsAt - Date.now();
+```
+
+<Says who="tab">I keep your tab warm while you are away.</Says>
+<Says who="phone">I have forty apps and one battery. When you leave, you leave.</Says>
+
+## One error can take the whole app
+
+This is the difference that costs the most. In Chrome, a click handler threw, the console showed a red line, and the next button worked.
+
+The same mistake in the release build of an app, `undefined.title` in an `onPress`, was made five times, a few seconds after opening the app:
+
+<Verdict side="native" command="sh again.sh" outcome="error">
+```text
+run 1: gone after about 0 s; 1 error logged; FATAL EXCEPTION: expo-updates-error-recovery
+run 2: gone after about 12 s; 1 error logged; FATAL EXCEPTION: expo-updates-error-recovery
+run 3: gone after about 0 s; 1 error logged; FATAL EXCEPTION: expo-updates-error-recovery
+run 4: gone after about 0 s; 1 error logged; FATAL EXCEPTION: expo-updates-error-recovery
+run 5: gone after about 0 s; 1 error logged; FATAL EXCEPTION: expo-updates-error-recovery
+```
+</Verdict>
+
+Each time the app closed. When the same button was pressed after the app had been open for 15 seconds, the app did not close. It turned into an empty white screen and stayed like that. The chapter on native crashes looks at both and at what to do.
+
+While you develop, you see neither of these. You get a red box that you can dismiss. So put `try` and `catch` around the handlers that work with data from elsewhere, and check a release build before you ship.
+
+<Aside title="An error boundary is not enough">
+<p>React's error boundaries catch errors while rendering, on the web and here. An error in an event handler goes past them. On the web that rarely matters, because the page survives.</p>
+</Aside>
+
+## The rest of the list
+
+Other chapters look at more of what is missing. In short:
+
+| The browser gave you | On a phone |
+|---|---|
+| A page that scrolls | `ScrollView`, when you ask for it |
+| An address for every page | A linking config, which you write |
+| The back button | Android has one. You decide what it does |
+| Space around the notch | `useSafeAreaInsets` |
+| A form that submits with Enter | `onSubmitEditing` |
+| Always the newest version | The version that was installed |
+
+## Check yourself
+
+<Quiz
+  question="A tester with a screen reader says that your Send button is read as &quot;Send&quot;, and nothing says that it can be pressed. What is missing?"
+  options={[
+    { text: 'The text should be inside a Button from HTML.', why: 'There is no HTML here.' },
+    { text: 'role="button" on the Pressable.', correct: true, why: 'Without it, Android reported a ViewGroup. With it, a Button.' },
+    { text: 'selectable on the Text.', why: 'That lets people copy the text. It does not say what the box is.' },
+  ]}
+/>
+
+<Quiz
+  question="A timer in your app shows 10:00. The user leaves for five minutes and comes back. It counts with setInterval. What does it show?"
+  options={[
+    { text: '5:00, as in a browser tab.', why: 'The ticks stopped while the app was in the background.' },
+    { text: 'About 10:00.', correct: true, why: 'There were no ticks while the app was away. Compute the time left from Date.now().' },
+    { text: '0:00, because all ticks arrive at once.', why: 'In the run, none arrived: ticks while away was 0.' },
+  ]}
+/>
+
+## What to take with you
+
+- Text is not selectable, and a `Pressable` is not a button, until you say so.
+- The user's font size is respected. Leave it on, and test at 1.5.
+- Timers stopped in the background. Compare times, not ticks.
+- An uncaught error in a handler ends the app or empties the screen. In a browser it was a line in the console.

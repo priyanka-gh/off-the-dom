@@ -1,0 +1,6 @@
+start: 
+added two: High Street, Mill Road
+tapped Mill Road: High Street, Mill Road
+only open: High Street
+after a restart: High Street, Mill Road
+[port] loaded [{"id":2,"street":"High Street","fixed":false},{"id":1,"street":"Mill Road","fixed":true}]

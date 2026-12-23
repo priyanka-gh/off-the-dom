@@ -24,6 +24,14 @@ cd ../basics/flexbox/rn-yoga && node to-lines.mjs | ./rn-yoga
 
 Device screenshots need an iOS simulator (Xcode) and an Android emulator.
 
+The shipping chapters share one app, `snippets/shipping/app`. To build it, put a
+JDK 17 in `snippets/_tools/jdk` and then:
+
+```
+cd snippets/shipping/app && npm install && npx expo prebuild --platform android
+sh ../build.sh                            # release APK; about 16 minutes the first time
+```
+
 ## Where things are
 
 - `src/data/curriculum.ts`: the course outline, and the site name and tagline.

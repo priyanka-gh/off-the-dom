@@ -1,0 +1,209 @@
+---
+title: Porting a web app
+summary: "A small React app, moved to a phone in six steps. One file was shared as it was, the hooks stayed, and every tag and every style was written again. Both versions then went through the same test and gave the same answers, after one bug that only the phone had."
+minutes: 14
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+import Compare from '../../../components/Compare.astro';
+
+You have a React app that works, and you want it on a phone. How much of it can you keep? This chapter answers with a small app that has the usual parts: a form, a list, a filter, and data that is still there tomorrow. You add a street with a pothole, tap it when it is fixed, and can hide the fixed ones.
+
+## Where it starts
+
+The web version, without its imports:
+
+```tsx
+const load = (): Report[] => JSON.parse(localStorage.getItem('reports') ?? '[]');
+
+export default function App() {
+  const [reports, setReports] = useState(load);
+  const [street, setStreet] = useState('');
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  useEffect(() => localStorage.setItem('reports', JSON.stringify(reports)), [reports]);
+
+  return (
+    <main className="page">
+      <h1>Potholes</h1>
+      <form onSubmit={(e) => { e.preventDefault(); setReports(add(reports, street)); setStreet(''); }}>
+        <input value={street} onChange={(e) => setStreet(e.target.value)} placeholder="Street" />
+        <button>Add</button>
+      </form>
+      <label>
+        <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Only open
+      </label>
+      <ul>
+        {visible(reports, onlyOpen).map((r) => (
+          <li key={r.id} className={r.fixed ? 'fixed' : ''} onClick={() => setReports(toggle(reports, r.id))}>{r.street}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+```
+
+A script walks through it in Chrome. It adds two streets, one with Enter and one with the button, marks one as fixed, turns the filter on, and reloads:
+
+<Verdict side="web" command="node web.mjs" outcome="works">
+```text
+chrome 159.0.8154.6
+start: (empty)
+added two: High Street, Mill Road
+tapped Mill Road: High Street, Mill Road (fixed)
+only open: High Street
+after a reload: High Street, Mill Road (fixed)
+```
+</Verdict>
+
+Write such a list for your own app before you port it. It tells you when you are done.
+
+## Step 1: take out what has no screen
+
+`add`, `toggle` and `visible` are ordinary functions, in a file of their own:
+
+```tsx
+export const toggle = (reports: Report[], id: number): Report[] =>
+  reports.map((r) => (r.id === id ? { ...r, fixed: !r.fixed } : r));
+```
+
+Both apps import this same file. Nothing in it changed. In a real app this is the biggest saving, so do it first, while you still have the web app and its tests to tell you that you broke nothing. Types, reducers, validation, dates and API calls can all go there.
+
+## Step 2: tags
+
+| Web | Phone |
+|---|---|
+| `<main>` | `<View>` |
+| `<h1>` | `<Text role="heading">` |
+| `<form>` | a `<View>`, and a function called from two places |
+| `<input>` | `<TextInput>` |
+| `<button>` | `<Pressable role="button">` with a `<Text>` in it |
+| `<input type="checkbox">` | `<Switch>` |
+| `<ul>` and `.map()` | `<FlatList>` |
+
+Every bit of text needs a `Text` around it. The type checker does not find the ones you miss, but the phone logs an error for each.
+
+## Step 3: the form
+
+There is no form to submit. The button and the keyboard's Done key both have to call you:
+
+```tsx
+const submit = (text: string) => { setReports(add(reports, text)); setStreet(''); };
+
+<TextInput value={street} onChangeText={setStreet} placeholder="Street"
+  onSubmitEditing={(e) => submit(e.nativeEvent.text)} returnKeyType="done" />
+<Pressable role="button" onPress={() => submit(street)}>
+  <Text>Add</Text>
+</Pressable>
+```
+
+Why does one of them take the text from the event? Because the first version did not, and used `street` from state in both places. The test typed "Mill Road", pressed the key at once, and got this:
+
+<Verdict side="native" command="sh native.sh" outcome="error">
+```text
+added two: High Street, Mill R
+```
+</Verdict>
+
+Typing happens on the UI thread, and your state is in JavaScript. When the key was pressed, state was three letters behind. The script types faster than a person, but a slow phone can fall behind a person too. The submit event carries the full text, so use that.
+
+## Step 4: styles
+
+The stylesheet had nine rules. They became one `StyleSheet.create`, and these were the changes that needed thought:
+
+- `padding: 0.8rem 0` became `paddingVertical: 13`. There are no rems and no shorthands.
+- The form got `flexDirection: 'row'`, because a view is a column until you say otherwise.
+- `li:hover` is gone. In its place, a row fades while it is pressed.
+- `li.fixed` became an entry in an array: `[styles.street, item.fixed && styles.fixed]`.
+- `text-decoration` had to move from the row to the `Text`, because a `View` does not pass text styles on.
+- The page got `paddingTop: insets.top + 16`, to stay out from under the clock.
+
+## Step 5: storage
+
+This is the step that changes how the component works. `localStorage` answers at once. AsyncStorage answers later, so there is a moment when the app does not know its data yet:
+
+```tsx
+const [reports, setReports] = useState<Report[] | null>(null); // null: not loaded yet
+
+useEffect(() => {
+  AsyncStorage.getItem('reports').then((s) => setReports(JSON.parse(s ?? '[]')));
+}, []);
+useEffect(() => { if (reports) AsyncStorage.setItem('reports', JSON.stringify(reports)); }, [reports]);
+if (!reports) return null;
+```
+
+Look at `if (reports)` in the second effect. If the state started as `[]` and that check was not there, the first render would save an empty list over the user's data, before the load had finished. Start with `null` and the mistake is hard to make.
+
+## Step 6: run the same list again
+
+<Verdict side="native" command="sh native.sh" outcome="works">
+```text
+added two: High Street, Mill Road
+tapped Mill Road: High Street, Mill Road
+only open: High Street
+after a restart: High Street, Mill Road
+[port] loaded [{"id":2,"street":"High Street","fixed":false},{"id":1,"street":"Mill Road","fixed":true}]
+```
+</Verdict>
+
+The same streets in the same order, and the same one hidden by the filter. The last line is what the app read from storage after it was stopped and opened again.
+
+<Device
+  shots={[
+    { label: 'Chrome', src: '/shots/projects/port-a-web-app/web.png' },
+    { label: 'Android', src: '/shots/projects/port-a-web-app/native.png' },
+  ]}
+  caption="Both apps after the third step. In Chrome, the mouse is still over the row, so it has its hover colour."
+/>
+
+<Says who="tab">You kept my hooks!</Says>
+<Says who="phone">And your functions. I only wanted the tags, the styles and a little patience with storage.</Says>
+
+## What it came to
+
+Counting lines that are not empty:
+
+<Verdict side="tool" command="node size.mjs" outcome="output">
+```text
+lines, web: App.tsx 26, style.css 9
+lines, native: App.tsx 58 (styles included)
+lines, shared: reports.ts 9
+```
+</Verdict>
+
+The component's logic is recognisably the same. The markup and the styles are new. In an app with more rules and fewer screens, the shared part would be larger. This one has very little logic, so it is close to the worst case.
+
+<Aside title="An order for a bigger app">
+<p>Port one screen all the way, including storage and navigation, before you start the second. The first one teaches you what your own button, text and screen components should look like. With those in place, the other screens go much faster.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="In the port, why does reports start as null and not as an empty list?"
+  options={[
+    { text: 'FlatList does not accept an empty list.', why: 'It does. The filter can leave it empty at any time.' },
+    { text: 'So that &quot;not loaded yet&quot; and &quot;no reports&quot; are different.', correct: true, why: 'Without that, the saving effect could write an empty list over the stored one before the load finishes.' },
+    { text: 'AsyncStorage returns null when it fails.', why: 'It returns null for a missing key. The null in state is there for the time before any answer.' },
+  ]}
+/>
+
+<Quiz
+  question="Which part of a web app should you move first?"
+  options={[
+    { text: 'The stylesheet.', why: 'Styles are written again for each screen. They come with the markup.' },
+    { text: 'The functions and types that have no screen.', correct: true, why: 'They can be shared as they are, and the web app can test them for you.' },
+    { text: 'The home page.', why: 'It will need everything else first: components, data and navigation.' },
+  ]}
+/>
+
+## What to take with you
+
+- Take out the logic first. It is the part that you keep.
+- Hooks and state stay. Tags and styles are written again.
+- Storage is asynchronous. Give "not loaded yet" a value of its own.
+- On submit, take the text from the event. State can be behind.
+- Run the same list of checks on both apps.

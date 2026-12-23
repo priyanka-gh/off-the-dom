@@ -1,0 +1,34 @@
+size: 21086 KB, 604 files
+== the largest files
+   7087 KB  lib/x86_64/libreactnative.so
+   4526 KB  classes.dex
+   2765 KB  lib/x86_64/libhermesvm.so
+   1506 KB  lib/x86_64/libexpo-modules-core.so
+   1222 KB  lib/x86_64/libc++_shared.so
+   1193 KB  assets/index.android.bundle
+    797 KB  lib/x86_64/libzstd-kmp.so
+    703 KB  lib/x86_64/libnative-imagetranscoder.so
+    548 KB  lib/x86_64/libstatic-webp.so
+    409 KB  lib/x86_64/libjsi.so
+    356 KB  lib/x86_64/libexpo-modules-v2.so
+    343 KB  resources.arsc
+    295 KB  lib/x86_64/libgifimage.so
+    264 KB  lib/x86_64/libnative-filters.so
+== the JavaScript
+00000000: c61f bc03 c103 191f 6300 0000 1ece fd95  ........c.......
+Hermes JavaScript bytecode, version 99
+== what the system is told
+package: name='dev.offthedom.pothole' versionCode='1' versionName='1.0.0'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'
+uses-permission: name='android.permission.SYSTEM_ALERT_WINDOW'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='32'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='dev.offthedom.pothole.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'Pothole'
+native-code: 'x86_64'
+== signature
+V2 Signer: certificate DN: CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US
+V2 Signer: certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c

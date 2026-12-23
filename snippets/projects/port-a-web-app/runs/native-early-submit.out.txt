@@ -1,0 +1,3 @@
+start: 
+added two: High Street, Mill R
+native.sh: line 8: ( + ) / 2 : syntax error: operand expected (error token is ") / 2 ")

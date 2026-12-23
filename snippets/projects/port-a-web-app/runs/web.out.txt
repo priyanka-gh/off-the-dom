@@ -1,0 +1,6 @@
+chrome 159.0.8154.6
+start: (empty)
+added two: High Street, Mill Road
+tapped Mill Road: High Street, Mill Road (fixed)
+only open: High Street
+after a reload: High Street, Mill Road (fixed)

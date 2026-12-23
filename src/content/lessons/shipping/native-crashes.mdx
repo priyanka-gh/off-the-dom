@@ -1,0 +1,202 @@
+---
+title: Debugging native crashes
+summary: "Three failures in a release build: a JavaScript error, a render error and a Kotlin error that try/catch could not stop. What each one leaves behind, how to turn nj.run back into a file and a line, and the failure that leaves an empty screen and no crash at all."
+minutes: 13
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+"It just closed." That is the whole bug report. There is no console to open, the phone is in another city, and on your own phone it works.
+
+In a browser, an error costs you a feature. On a phone it can cost you the whole app. This chapter breaks a release build in three ways and reads what is left. Use a release build for this yourself: in development, a red box catches most of it and hides the difference.
+
+## A JavaScript error in a handler
+
+The app's button does this:
+
+```tsx
+onPress={() => { const report: any = undefined; report.title; }}
+```
+
+Pressed a few seconds after the app was opened:
+
+<Verdict side="native" command="sh crashes.sh" outcome="error">
+```text
+== JavaScript error
+   process before: 7850
+   script: tap "JavaScript error"
+   process gone after about 0 s
+[TypeError: Cannot read property 'title' of undefined]
+FATAL EXCEPTION: expo-updates-error-recovery
+Process: dev.offthedom.pothole, PID: 7850
+com.facebook.react.common.JavascriptException: TypeError: Cannot read property 'title' of undefined, stack:
+onPress@1:687371
+```
+</Verdict>
+
+The process is gone. For the user, the app closed. A mistake that Chrome would print in red and forget has ended the program.
+
+This text is the system log, which you read with a cable and `adb logcat`. `FATAL EXCEPTION` is the phrase to search for. The name of the class tells you whose error it is: `JavascriptException` means yours, in JavaScript.
+
+## The one that does not crash
+
+Now the same button, on the same build, after the app has been open for 15 seconds:
+
+<Verdict side="native" command="sh later.sh" outcome="error">
+```text
+run 1: alive after 14 s; 1 error logged; 
+run 2: alive after 14 s; 1 error logged; 
+   (no "Get update" on screen)
+```
+</Verdict>
+
+The process is alive. No crash was recorded. And this is what the user sees:
+
+<Device
+  shots={[{ label: 'Android', src: '/shots/shipping/native-crashes/blank.png' }]}
+  caption="After one error in an onPress. The app is running, and there is nothing in it."
+/>
+
+This is worse than a crash. A crash can be reported by the system, and the user opens the app again. This one is not in any list of crashes, and leaving the app does not help:
+
+<Verdict side="native" command="sh return.sh" outcome="output">
+```text
+open: 8 texts on screen, process 10329
+home, then the icon: 0 texts on screen, process 10329
+closed, then the icon: 8 texts on screen, process 10647
+```
+</Verdict>
+
+The same process came back, still empty. Only closing the app completely gave the user a working screen.
+
+The source explains both cases. When JavaScript throws, React Native's `ReactHostImpl` passes the error to the app and then destroys the React instance, with everything it had drawn. In an app with `expo-updates`, the error goes to that package. It watches for a bad start, and throws the error again if it cannot recover, which ends the process. Ten seconds after the first content it stops watching (`ErrorRecovery.kt`). From then on nobody throws, and only the empty screen is left.
+
+So the details depend on the packages in your app, and may change with their versions. The lesson does not: **an uncaught error in JavaScript takes away the whole screen.**
+
+## An error while rendering
+
+The third button sets state so that the next render reads `.title` of `undefined`:
+
+<Verdict side="native" command="sh crashes.sh" outcome="error">
+```text
+   process gone after about 11 s
+com.facebook.react.common.JavascriptException: TypeError: Cannot read property 'title' of undefined
+
+This error is located at:
+    at App (address at index.android.bundle:1:578339)
+```
+</Verdict>
+
+The process ended here too, after about 11 seconds. One of five runs of the handler error took just as long. So do not wait two seconds and decide that your app survived.
+
+This kind you can stop, with the tool you know from the web: an error boundary. Put one around the whole app, with a message and a button to try again, and one around each screen. For handlers, a boundary does nothing. They need `try` and `catch`, above all where they use data from a server.
+
+## A native error
+
+The last button calls into Kotlin, with a `try` around it:
+
+```tsx
+try { PhoneFacts.crash(); log('crash() returned normally'); } catch { log('caught it'); }
+```
+
+In the module, `crash` hands some work to the UI thread, and that work fails:
+
+```kotlin
+Function("crash") {
+  Handler(Looper.getMainLooper()).post { loadReport(null) }
+}
+private fun loadReport(report: String?): Int = report!!.length
+```
+
+<Verdict side="native" command="sh crashes.sh" outcome="error">
+```text
+   process gone after about 0 s
+FATAL EXCEPTION: main
+Process: dev.offthedom.pothole, PID: 8073
+java.lang.NullPointerException
+	at nj.run(r8-map-id-ad2c5d61d7e499ff7a70e4fffcd3dd9d6bd3fe410e20556e95435be56d306b20:7)
+	at android.os.Handler.handleCallback(Handler.java:959)
+```
+</Verdict>
+
+In an earlier run of this button, the log also had the line `crash() returned normally`. Your `catch` saw nothing, because there was nothing to see: the call had returned, and the error came afterwards, on another thread. No JavaScript can stop this one. `FATAL EXCEPTION: main` means the UI thread, and a Java exception with no JavaScript in it means native code.
+
+<Says who="tab">I put a try around it!</Says>
+<Says who="phone">You put it around the phone call. The accident was at the other end, later.</Says>
+
+## What is nj.run?
+
+Nobody wrote a class called `nj`. The release build shortens names, as a minifier does on the web. And as on the web, the build writes a map to undo it. There are two of them, one for each language:
+
+<Verdict side="native" command="sh decode.sh" outcome="output">
+```text
+4053 KB  index.android.bundle.map
+39073 KB  mapping.txt
+```
+</Verdict>
+
+With them, both stacks become readable. `retrace` from the Android SDK does the Kotlin, and `metro-symbolicate` does the JavaScript:
+
+<Verdict side="native" command="sh decode.sh" outcome="works">
+```text
+== the native crash, with mapping.txt
+java.lang.NullPointerException
+	at dev.offthedom.phonefacts.PhoneFactsModule.loadReport(PhoneFactsModule.kt:30)
+== the JavaScript error, with index.android.bundle.map
+onPress@1:687371  ->  /App.tsx:48:Button.props.onPress
+_performTransitionSideEffects@1:465024  ->  /node_modules/react-native/Libraries/Pressability/Pressability.js:757:_performTransitionSideEffects
+```
+</Verdict>
+
+`nj.run` was line 30 of `PhoneFactsModule.kt`, and column 687371 was line 48 of `App.tsx`. Both are exactly right.
+
+The maps belong to one build only. If you build again, you get different ones, and the old crash can no longer be read. **Keep both maps for every release**, or upload them to a service that does.
+
+## Reading a crash in four steps
+
+1. **Find `FATAL EXCEPTION`.** If there is none, think of the empty screen, or of the system closing the app to free memory.
+2. **Read the class.** `JavascriptException` is JavaScript. Another Java exception is native. A block that starts with `signal` and speaks of `SIGSEGV` comes from C++.
+3. **Decode it** with the maps from that build.
+4. **Look for the first line that is yours.** If none is, look for a package that you know, and search its issues for the message.
+
+## Hearing about it at all
+
+You cannot connect a cable to your users' phones. Android's Play Console and Apple's Xcode Organizer list crashes of apps from the store. They know native crashes best, and the empty screen above is not a crash to them.
+
+So add a crash reporting service before your first release. Pick one that records JavaScript errors as well as native ones, and that takes both maps from your build. Then make an error on purpose, in a release build, and check that it arrives with real file names. Until you have seen that, assume that it does not work.
+
+<Aside title="Not run">
+<p>No reporting service was tried, and nothing was run on an iPhone. There, the file that decodes a native crash is called a dSYM, and Xcode makes it with the build.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="Users write that the app sometimes &quot;goes white&quot;. Your crash list is empty. What do you look for first?"
+  options={[
+    { text: 'A native crash that the store has not counted yet.', why: 'After a native crash, the app closes. It does not stay open with an empty screen.' },
+    { text: 'An uncaught JavaScript error, for example in a handler.', correct: true, why: 'In the run, it removed everything from the screen and left the process alive, so there was no crash to list.' },
+    { text: 'A slow network.', why: 'That would show your loading state, not an empty app.' },
+  ]}
+/>
+
+<Quiz
+  question="A crash report says at nj.run, from version 1.4. You build 1.4 again to get mapping.txt. Is that enough?"
+  options={[
+    { text: 'Yes, the same code gives the same names.', why: 'Do not count on it. A changed tool or package is enough to change the names.' },
+    { text: 'No. You need the map from the build that was released.', correct: true, why: 'Keep both maps for every release, or upload them when you build.' },
+    { text: 'You need the source map as well.', why: 'That is for JavaScript. nj.run is Kotlin or Java.' },
+  ]}
+/>
+
+## What to take with you
+
+- One uncaught JavaScript error can close the app, or leave it open and empty.
+- Error boundaries for rendering, and `try` with `catch` for handlers.
+- JavaScript cannot catch a native error on another thread.
+- `FATAL EXCEPTION` is where you start. `JavascriptException` means that it is yours.
+- Keep `mapping.txt` and the source map for every release.

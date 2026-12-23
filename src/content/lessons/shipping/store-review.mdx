@@ -1,0 +1,122 @@
+---
+title: App store review
+summary: "Between your build and your users there is a person with a checklist. What Apple and Google said in their published rules in December 2026, what they mean for a React Native app, and what to check before you submit. Nothing was submitted for this chapter: it is reading, not a run."
+minutes: 10
+---
+
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+import Flow from '../../../components/Flow.astro';
+
+On the web, you deploy at 5 pm and your users have it at 5:01. Nobody asks what it does. For an app in a store, the last step is somebody else's decision, and it can be no. This chapter goes through what the two stores ask for.
+
+It is different from the other chapters. Submitting an app needs a paid account and a real product, so there is no run here. Everything in quotation marks was copied from Apple's and Google's own pages on 23 December 2026. Rules change. Read the pages again before you submit.
+
+## The path
+
+<Flow
+  stages={[
+    { title: 'Build', note: 'signed, with a new version number', tone: 'js' },
+    { title: 'Upload', note: 'with text, screenshots and answers about privacy', tone: 'plain' },
+    { title: 'Review', note: 'accepted, or sent back with a reason', tone: 'sun' },
+    { title: 'Release', note: 'users update when their phone does', tone: 'ui' },
+  ]}
+/>
+
+Notice the last stage. After approval, your new version is available. It is not installed. For days or weeks, people will be using several versions of your app at once, and all of them talk to your server. An API change that would be harmless on the web can break last month's app. Keep old versions working, or have a way to tell people that they must update.
+
+## How long it takes
+
+Apple says that review typically covers "at least 50% of submissions in less than 24 hours and 90% in less than 48 hours" (developer.apple.com/distribute/app-review).
+
+Google gives no such figure on its page about publishing. It says that for certain accounts, extra checks "may result in review times of up to seven days or longer in exceptional cases" (support.google.com, "Publish your app").
+
+So do not promise a date that depends on a review. Submit early, and let the app wait for the day.
+
+## A new Google account waits two weeks
+
+This surprises people who build alone. If your Google Play account is a personal one, created after 13 November 2023, you "must run a closed test for their app with a minimum of 12 testers who have been opted in continuously for at least 14 days" before you can apply to publish. That means twelve people, for two weeks, before your first release. Start finding them while you are still building.
+
+Accounts cost money too. Google's is a "US$25 one-time registration fee". Apple's developer programme is a yearly membership; its price is on Apple's enrolment page.
+
+## What gets apps sent back
+
+Apple publishes the most common reason: "over 40% of unresolved issues are related to guideline 2.1: App Completeness, which covers crashes, placeholder content, incomplete information, and more."
+
+These are ordinary mistakes, not matters of taste:
+
+- **It crashed.** "We will reject incomplete app bundles and binaries that crash or exhibit obvious technical problems." The reviewer runs a release build, which you may never have opened yourself. Do.
+- **They could not sign in.** Apple asks you to "include demo account info (and turn on your back-end service!)". Make an account for them that works, with something in it to see.
+- **There was no way to delete an account.** "If your app supports account creation, you must also offer account deletion within the app." A web app can get away with an email address. An iOS app cannot.
+- **A link was dead.** A support link and a privacy policy are "required for all apps".
+- **It asked for data without a reason.** Any use of the camera, location or photos needs a sentence that says why. The Expo packages fill in a general one. Write your own, about your app.
+
+<Says who="tab">It works, so why would anyone reject it?</Says>
+<Says who="phone">They opened it with no account, no data and no idea what it is for. Try it that way yourself, once.</Says>
+
+## "It's only a website"
+
+Apple's guideline 4.2 says: "Your app should include features, content, and UI that elevate it beyond a repackaged website."
+
+This matters to you, because you are coming from the web. An app that is one web view with your site inside is the thing the rule describes. React Native's native screens are a better start, but the rule is about what the app does. If your site would serve people as well, a review may say so. The chapter "React Native, the web or a PWA?" is about making that decision before you build.
+
+## Rules about code
+
+React Native apps can receive new JavaScript after review. Both stores have a rule about it, and it is worth reading the words.
+
+Apple, 2.5.2: apps may not "download, install, or execute code which introduces or changes features or functionality of the app".
+
+Google: an app "may not modify, replace, or update itself using any method other than Google Play's update mechanism". It then adds: "This restriction does not apply to code that runs in a virtual machine or an interpreter where either provides indirect access to Android APIs (such as JavaScript in a webview or browser)." Such code must still "not allow potential violations of Google Play policies".
+
+So fixing a bug this way is common practice, and turning a calculator into a casino is not acceptable to either. The chapter on over-the-air updates shows how it works. Keep it for fixes, and send new features through review.
+
+## Android versions move under you
+
+Each year, Google raises the Android version that apps must be built for. Its page says that starting 31 August 2026, "New apps and app updates must target Android 16 (API level 36) or higher". Existing apps have to keep up as well, or new users on newer phones will not see them.
+
+For you, that number comes with React Native. Version 0.88.2 sets it to 36 in its own configuration (`gradle/libs.versions.toml`), so an app on that version passes. An app left alone for two years may not. This is the running cost of being in a store: once a year or so, you will have to upgrade, even if nothing in your app has changed.
+
+## Before you submit
+
+A list to go through, with the reason for each:
+
+1. Install the **release** build on a real phone and use it from the first screen. Development builds hide problems.
+2. Do it again with a new account, and with the network off.
+3. Refuse every permission, and see that the app still makes sense.
+4. Give a tester the demo account, and nothing else.
+5. Look at the list of permissions in the build, not only at those you remember asking for. Packages add their own.
+6. Raise the version number. Neither store accepts the same build number twice.
+7. Check that the privacy answers match what your packages collect, analytics and crash reports included.
+
+<Aside title="A test track is worth having">
+<p>Both stores let you give a build to chosen people first: TestFlight on Apple's side, and the testing tracks on Google's. They install it the way users do, so they find the problems that your own phone hides.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="Your app has sign-up, and an email address for people who want their account deleted. What will Apple's review say?"
+  options={[
+    { text: 'Fine: there is a way to delete the account.', why: 'The guideline asks for deletion within the app.' },
+    { text: 'It needs account deletion inside the app.', correct: true, why: 'Guideline 5.1.1(v): an app that supports account creation must also offer account deletion within the app.' },
+    { text: 'Apps may not have sign-up at all.', why: 'They may. If the app has no significant account features, it should work without a login.' },
+  ]}
+/>
+
+<Quiz
+  question="You release version 2 with a changed API, and take the old API down the same day. What happens?"
+  options={[
+    { text: 'Nothing, because the store updates everyone at once.', why: 'Users update when their phones do. Many will have version 1 for some time.' },
+    { text: 'People who still have version 1 get errors.', correct: true, why: 'Unlike a web deploy, a release does not replace what people are running. Keep the old API alive.' },
+    { text: 'The store blocks the release.', why: 'Neither store knows about your API.' },
+  ]}
+/>
+
+## What to take with you
+
+- A person reviews your release build. Most of the trouble is crashes, missing logins and unfinished parts.
+- Plan for days, not minutes. A new personal Google account also needs 12 testers for 14 days.
+- Several versions of your app are always in use at once.
+- Fixes can go over the air. New features go through review.
+- Staying in a store takes a yearly upgrade.

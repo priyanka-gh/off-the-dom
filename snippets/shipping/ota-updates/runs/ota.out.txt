@@ -1,0 +1,27 @@
+export took 32 s
+== 1. the server has an update for runtime 2.0.0
+   script: tap "Get update"
+[app] Bundle A; model Google sdk_gphone64_x86_64, Android 15; __DEV__ false
+[app] runtimeVersion 1.0.0; embedded true; updateId 8bd81b4b-ca52-4cb6-9961-4d3dbf38af0e
+[app] battery 100%
+[app] checkForUpdateAsync: isAvailable false
+serving runtime 2.0.0
+GET /manifest  expo-platform: android  expo-runtime-version: 1.0.0  -> 204, nothing for that runtime
+ota-updates/ota.sh: line 11: 84184 Terminated: 15          node server.mjs "$T/dist" 2.0.0 > "$T/s.log"
+== 2. the server has an update for runtime 1.0.0
+   script: tap "Get update"
+[app] checkForUpdateAsync: isAvailable true
+[app] fetchUpdateAsync: isNew true; still running Bundle A
+serving runtime 1.0.0
+GET /manifest  expo-platform: android  expo-runtime-version: 1.0.0  -> update 5407c01b-9f50-43c0-8713-f4396bd185b7
+GET /manifest  expo-platform: android  expo-runtime-version: 1.0.0  -> update 5407c01b-9f50-43c0-8713-f4396bd185b7
+GET /file  _expo/static/js/android/index-<hash>.hbc  1481 KB
+== 3. reload
+   script: tap "Reload"
+[app] Bundle B; model Google sdk_gphone64_x86_64, Android 15; __DEV__ false
+[app] runtimeVersion 1.0.0; embedded false; updateId 5407c01b-9f50-43c0-8713-f4396bd185b7
+[app] battery 100%
+== 4. stop the server, start the app again
+snippets/shipping/ota-updates/../env.sh: line 8: 84238 Terminated: 15          node server.mjs "$T/dist" 1.0.0 > "$T/s.log"
+[app] Bundle B; model Google sdk_gphone64_x86_64, Android 15; __DEV__ false
+[app] runtimeVersion 1.0.0; embedded false; updateId 5407c01b-9f50-43c0-8713-f4396bd185b7

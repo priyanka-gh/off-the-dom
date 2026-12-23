@@ -1,0 +1,194 @@
+---
+title: Builds, signing and EAS
+summary: "Making a release on your own machine: 16 minutes the first time, 78 seconds the next. What a signature proves, how Android refused an update signed with another key, why the store wants a different file, and what a build service does for you."
+minutes: 12
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+import Flow from '../../../components/Flow.astro';
+
+On the web, `npm run build` gives you a folder in a few seconds, and you can put it on any server. For a phone, the build compiles native code, and the result needs a signature that says who made it. This chapter makes a release for Android, step by step, on an ordinary laptop.
+
+## The first build is slow
+
+You need a JDK, the Android SDK and patience. With those in place, `expo prebuild` writes the project, and Gradle builds it:
+
+```text
+npx expo prebuild --platform android
+cd android && ./gradlew assembleRelease
+```
+
+The first time, for one type of processor:
+
+<Verdict side="native" command="sh build.sh assembleRelease" outcome="works">
+```text
+BUILD SUCCESSFUL in 16m 32s
+566 actionable tasks: 566 executed
+took 994 s
+```
+</Verdict>
+
+And again, after a change in `App.tsx`:
+
+<Verdict side="native" command="sh build.sh assembleRelease" outcome="works">
+```text
+BUILD SUCCESSFUL in 1m 17s
+566 actionable tasks: 14 executed, 552 up-to-date
+took 78 s
+```
+</Verdict>
+
+The first run downloaded Gradle's packages and compiled all the C++. The second did 14 of the 566 tasks. So do not judge by the first one, and keep Gradle's cache if you build on a server.
+
+You do not wait for this while you work. Daily work goes through Metro, in Expo Go or in a development build. This is for releases.
+
+## What a signature proves
+
+Every Android app is signed with a private key. The signature does not say that the app is good, or who you are. It says one thing: this file was made by whoever has this key. The phone uses it to answer one question: is this update from the same people as the app that is installed?
+
+The build above was signed, though nobody made a key:
+
+<Verdict side="native" command="sh inspect.sh" outcome="output">
+```text
+V2 Signer: certificate DN: CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US
+```
+</Verdict>
+
+"Android Debug" is the key that comes with the project template, and the generated `build.gradle` uses it for releases too, under this comment:
+
+```text
+// Caution! In production, you need to generate your own keystore file.
+signingConfig signingConfigs.debug
+```
+
+Every project made from the template has that key, so it proves nothing. It is fine for testing, and stores will not take it.
+
+## The wrong key
+
+What does the phone do when the key changes? The script installs the app, makes a new key, signs the same file with it, and installs that over the first:
+
+<Verdict side="native" command="sh signing.sh" outcome="error">
+```text
+== 1. install the build signed with the debug key
+Success
+== 2. make a key, and sign the same file with it
+V3.0 Signer: certificate DN: CN=Pothole Test
+== 3. install it over the first
+Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package dev.offthedom.pothole signatures do not match newer version; ignoring!]
+```
+</Verdict>
+
+It is the same code with the same name, and it was refused. Without this rule, anyone could send your users a fake update that reads the data of the real app.
+
+You will meet this error yourself, when you have a debug build on your phone and install the release over it. Uninstall the first one. That deletes its data as well.
+
+And with no signature at all, the phone does not even look at the app:
+
+<Verdict side="native" command="sh signing.sh" outcome="error">
+```text
+adb: failed to install none-aligned.apk: Failure [INSTALL_PARSE_FAILED_NO_CERTIFICATES: Failed to collect certificates from /data/app/vmdl1575278767.tmp/base.apk: Attempt to get length of null array]
+```
+</Verdict>
+
+<Says who="tab">On the web, I prove who I am with a certificate for my domain. If it runs out, I get another one.</Says>
+<Says who="phone">Here, the key is who you are. Do not lose it.</Says>
+
+## Look after the key
+
+So a lost key could mean that you can never update your app again. Google Play has a way around this, called Play App Signing. Google keeps the key that users' phones check, and you sign your uploads with a second one. If you lose the second one, it can be replaced.
+
+Even so:
+
+- Make your own key, with `keytool`, before the first release.
+- Keep it and its password in a password manager or a secrets store, and never in git.
+- Make sure that more than one person can get to it.
+
+## The store wants a different file
+
+An APK can be installed on a phone. For Google Play you upload an AAB, an app bundle, from which Google makes a smaller APK for each kind of phone. This one was built for four types of processor. Sizes are compressed:
+
+<Verdict side="native" command="sh bundle.sh" outcome="output">
+```text
+app-release.aab: 44889 KB
+   6208 KB  lib/x86
+   5825 KB  lib/x86_64
+   5622 KB  lib/arm64-v8a
+   4923 KB  lib/armeabi-v7a
+    528 KB  your JavaScript
+```
+</Verdict>
+
+A phone needs only one of the four `lib` folders, so do not be alarmed by 45 MB. No user downloads all of it.
+
+You cannot install an AAB yourself. `adb` says so:
+
+<Verdict side="native" command="sh bundle.sh" outcome="error">
+```text
+adb: filename doesn't end .apk or .apex: snippets/shipping/app/android/app/build/outputs/bundle/release/app-release.aab
+```
+</Verdict>
+
+Use an APK for testing, and an AAB for the store.
+
+## Two version numbers
+
+`app.json` has two, and they have different readers:
+
+```json
+"version": "1.0.0",
+"android": { "versionCode": 1 }
+```
+
+`version` is for people. `versionCode` is for the machines: a whole number that has to go up with each upload. The iPhone's name for it is `buildNumber`. Forgetting to raise it is the most common reason for a rejected upload, so let a tool do it.
+
+## What EAS does
+
+EAS is Expo's paid service, with a free tier. Its build part does what this chapter did, on Expo's computers:
+
+<Flow
+  stages={[
+    { title: 'eas build', note: 'sends your project', tone: 'js' },
+    { title: 'prebuild', note: 'makes the native project', tone: 'plain' },
+    { title: 'Build and sign', note: 'with a key it can keep for you', tone: 'ui' },
+    { title: 'eas submit', note: 'sends the file to a store', tone: 'sun' },
+  ]}
+/>
+
+It is worth its price in two cases. One is iOS: building for an iPhone takes a Mac with Xcode, and EAS has Macs. The other is a team, where the build should not depend on one person's laptop and the key should not live there.
+
+You do not need it for Android, or for Expo. This chapter had no account.
+
+<Aside title="What was not run">
+<p>No build was sent to EAS, because it needs an account, and no iOS build was made, because the test machine has no Xcode. On iOS, signing also involves certificates and profiles from Apple's developer programme. EAS or Xcode can manage those for you, and you should let them.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="INSTALL_FAILED_UPDATE_INCOMPATIBLE appears when you install your release build on your own phone. What is the likely reason?"
+  options={[
+    { text: 'The phone&#39;s Android version is too old.', why: 'That gives a different error. This one is about signatures.' },
+    { text: 'A build signed with another key is installed already.', correct: true, why: 'Often it is your debug build. Uninstall it first. Its data goes too.' },
+    { text: 'The release has a lower version number.', why: 'Android refuses that too, but with an error about a downgrade.' },
+  ]}
+/>
+
+<Quiz
+  question="Your AAB is 45 MB. How much does a user download?"
+  options={[
+    { text: '45 MB.', why: 'The bundle holds code for four types of processor. A phone needs one.' },
+    { text: 'Much less, because Google makes an APK for their kind of phone.', correct: true, why: 'Three of the four lib folders stay behind.' },
+    { text: 'Only the JavaScript.', why: 'The first install needs the native code too. Only over-the-air updates are JavaScript alone.' },
+  ]}
+/>
+
+## What to take with you
+
+- The first native build takes long. Later ones reuse most of it: 16 minutes, then 78 seconds.
+- A signature proves that an update comes from the same key as the installed app. Another key is refused.
+- The template signs releases with a debug key that everybody has. Make your own, and look after it.
+- APK for testing, AAB for the store. Raise `versionCode` each time.
+- EAS is a convenience for Android, and a way around owning a Mac for iOS.

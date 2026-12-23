@@ -1,0 +1,2 @@
+[mod] optional: null
+[mod] required: Cannot find native module 'PhoneFacts'

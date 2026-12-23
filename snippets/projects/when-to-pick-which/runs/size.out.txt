@@ -1,0 +1,4 @@
+web app: 220 KB, 68 KB compressed
+lines, web: App.tsx 26, style.css 9
+lines, native: App.tsx 58 (styles included)
+lines, shared: reports.ts 9

@@ -15,3 +15,5 @@ snippets/_native
 metro.log
 snippets/shipping/app/android
 snippets/shipping/app/ios
+# Gradle output of the local module
+snippets/shipping/app/modules/*/android/build

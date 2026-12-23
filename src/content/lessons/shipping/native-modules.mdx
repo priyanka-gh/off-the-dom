@@ -1,0 +1,168 @@
+---
+title: Native modules
+summary: "When there is no package for it, you write some Kotlin or Swift and call it from JavaScript. A module of three functions, 30 lines in all, run in a real build. The same import in Expo Go fails, and the reason why explains what a development build is for."
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+In a browser you can use what the browser offers. If it does not have a function for the battery level, you are stuck. On a phone you are not. Your app is a native program, and you can put more native code into it.
+
+You will do this less often than you fear. Look for a package first: Expo's own cover the camera, files, sensors, sound and much more. This chapter is for the day when there is nothing, and for understanding what those packages are.
+
+## The whole module
+
+This one tells you the phone's model and its battery level. It lives inside the app, in `modules/phone-facts`, and has three files that matter. First, the Kotlin:
+
+```kotlin
+class PhoneFactsModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("PhoneFacts")
+
+    Function("model") { "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}" }
+
+    AsyncFunction("batteryPercent") {
+      val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+      val battery = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+      battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    }
+  }
+}
+```
+
+If you have never read Kotlin, you can still follow this. `Name` is what JavaScript will ask for. `Function` returns a value at once. `AsyncFunction` gives JavaScript a promise. The last line in each block is the return value. The lines inside, such as `getSystemService`, are Android's own API, and Android's documentation has examples that you can copy.
+
+Second, the TypeScript that finds it:
+
+```tsx
+import { requireNativeModule } from 'expo';
+
+type PhoneFacts = {
+  model(): string;
+  batteryPercent(): Promise<number>;
+};
+export default requireNativeModule<PhoneFacts>('PhoneFacts');
+```
+
+You write these types by hand, and nothing compares them with the Kotlin. If you say `number` and return text, TypeScript will believe you.
+
+Third, a short `expo-module.config.json` that tells the build which class to use:
+
+```json
+{ "platforms": ["android"], "android": { "modules": ["dev.offthedom.phonefacts.PhoneFactsModule"] } }
+```
+
+## Using it
+
+It is an import like any other:
+
+```tsx
+import PhoneFacts from './modules/phone-facts';
+
+PhoneFacts.model();
+PhoneFacts.batteryPercent().then(setBattery);
+```
+
+In a release build on the test phone:
+
+<Verdict side="native" command="sh app.sh" outcome="works">
+```text
+[app] Bundle A; model Google sdk_gphone64_x86_64, Android 15; __DEV__ false
+[app] battery 100%
+```
+</Verdict>
+
+The model came straight back, inside a template string. There was no `await`. That is worth noticing if you have read older articles, in which every call to native code goes over a "bridge" and has to be asynchronous.
+
+## The same import in Expo Go
+
+Now ask for the module in Expo Go, the app that you have used for most of this course:
+
+<Verdict side="native" command="sh expo-go.sh" outcome="error">
+```text
+[mod] optional: null
+[mod] required: Cannot find native module 'PhoneFacts'
+```
+</Verdict>
+
+The JavaScript arrived, and the Kotlin did not. It cannot. Metro sends JavaScript to an app that is already installed. Kotlin has to be compiled into the app, and Expo Go was compiled by Expo, long before you wrote your module.
+
+This error is the most common one in this area, and it always has the same meaning: **the app that is running was built without this module.** You will meet it with packages from npm too, when you install one with native code and do not build again.
+
+`requireOptionalNativeModule` returns `null` instead of throwing. Use it when your app has something else to offer without the module.
+
+## A development build
+
+The answer is to have an Expo Go of your own: your app, in debug mode, with your native code compiled in, that loads its JavaScript from Metro.
+
+```text
+npx expo install expo-dev-client
+npx expo run:android
+```
+
+You build it once, and then you work as before, with Fast Refresh. You build again only when native code changes: a new module, a new package with native code, or an upgrade.
+
+<Says who="tab">So one npm install can mean that I have to rebuild the app?</Says>
+<Says who="phone">If it brings Kotlin or Swift with it, yes. Coffee is included.</Says>
+
+## How the build finds it
+
+You did not have to register the module anywhere. During the build, Expo looks through your dependencies and your `modules` folder for that config file. This is called autolinking, and you can ask it what it found:
+
+```text
+npx expo-modules-autolinking resolve -p android
+```
+
+If a module cannot be found although you have built again, start here. If it is not in this list, the build did not see it.
+
+## Which thread am I on?
+
+This is where native code differs most from what you know. JavaScript has one thread. Android has many, and there are rules about them:
+
+- A `Function` holds up JavaScript until it returns, so keep it short.
+- An `AsyncFunction` does not. Files, the network and slow calculations belong there.
+- Only the UI thread may change what is on the screen.
+
+There is one more rule. An error inside `Function` reaches your `catch` as a JavaScript error. An error in work that you started on another thread does not, and it ends the app. The chapter on native crashes does this on purpose, with a third function in this same module.
+
+<Aside title="And the iPhone">
+<p>The same module needs a Swift file, with nearly the same words: <code>Name</code>, <code>Function</code>, <code>AsyncFunction</code>. This one was written for Android only, because the test machine cannot build for iOS. On an iPhone, <code>requireNativeModule</code> would throw the error that you saw above, so a module for one platform needs a check of <code>Platform.OS</code>.</p>
+</Aside>
+
+## Before you write one
+
+1. Search the Expo SDK, and then the directory at reactnative.directory.
+2. See if the package is maintained and works with your version of React Native. You will be waiting for its author at every upgrade.
+3. If you need two functions from a huge library, writing 30 lines may be less work in the end.
+4. Remember what you take on: two languages, two platforms, and a build to test each change.
+
+## Check yourself
+
+<Quiz
+  question="You install a package for Bluetooth, and Metro shows no error. In the app you get &quot;Cannot find native module&quot;. What do you do?"
+  options={[
+    { text: 'Restart Metro with a cleared cache.', why: 'The JavaScript is fine. What is missing is compiled code in the app.' },
+    { text: 'Build the app again, and use that build instead of Expo Go.', correct: true, why: 'The running app was built without the module. A new build includes it.' },
+    { text: 'Reinstall the package.', why: 'It is installed. The app on the phone was made before that.' },
+  ]}
+/>
+
+<Quiz
+  question="Your native function reads a 50 MB file. Function or AsyncFunction?"
+  options={[
+    { text: 'Function, so that I do not need await.', why: 'It would stop all JavaScript until the file is read, and with it your timers and handlers.' },
+    { text: 'AsyncFunction.', correct: true, why: 'It returns a promise, and JavaScript goes on in the meantime.' },
+    { text: 'It makes no difference.', why: 'One holds up the JavaScript thread, and the other does not.' },
+  ]}
+/>
+
+## What to take with you
+
+- A native module is a class with a few functions. JavaScript finds it by its name.
+- "Cannot find native module" means that this app was built without it. Build again.
+- Expo Go has only the modules that Expo put in. For others you need a development build.
+- `Function` holds up JavaScript, and `AsyncFunction` gives you a promise.
+- The TypeScript types are a promise that you make. Nothing checks them.

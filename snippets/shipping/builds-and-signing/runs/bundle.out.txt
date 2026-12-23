@@ -1,0 +1,8 @@
+app-release.aab: 44889 KB
+   6208 KB  lib/x86
+   5825 KB  lib/x86_64
+   5622 KB  lib/arm64-v8a
+   4923 KB  lib/armeabi-v7a
+    528 KB  your JavaScript
+Performing Streamed Install
+adb: filename doesn't end .apk or .apex: snippets/shipping/app/android/app/build/outputs/bundle/release/app-release.aab

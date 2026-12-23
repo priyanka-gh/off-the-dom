@@ -278,3 +278,6 @@ for anything else.
 - If playwright-core asks for a newer browser, set `CHROME_PATH` to the installed Chrome for Testing 159 rather than changing the version the chapters quote.
 - Changing an emulator overlay (`cmd overlay enable ...`) restarts the app, so set the phone's shape before launching. The first time it was done, the status bar went from 28.2 to 51.8 dp (the `pixel_7` overlay's camera cutout took effect) and stayed there with the overlays back as they were. Screenshots from before the safe-areas chapter have the shorter bar.
 - `measureInWindow` counts from below the status bar on Android; use `measure` (its `pageY`) for a position on the screen.
+- In a release build, an uncaught JavaScript error can take up to about 12 seconds to end the process, or can leave an empty screen with the process alive. Wait at least 14 seconds, and look at the screen, before saying that an app survived.
+- Run only one device script at a time. Two at once share the emulator and spoil each other's results.
+- `expo prebuild` wrote `android/` again and dropped a hand edit even without `--clean`.

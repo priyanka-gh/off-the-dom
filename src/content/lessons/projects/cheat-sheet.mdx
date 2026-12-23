@@ -1,0 +1,137 @@
+---
+title: React to React Native cheat sheet
+summary: "The course on one page: what you write on the web, what you write on a phone, and the thing that catches people out. Every row comes from a run in an earlier chapter."
+minutes: 8
+---
+
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+You are in the middle of a screen, and you want to know what replaces `<a href>`, or why your row has turned into a column. This page is for that moment. It teaches nothing new. Each table has the web on the left, React Native next to it, and on the right the part that catches people. The chapter named above each table has the run it came from.
+
+## Elements
+
+From the chapters on View and Text, images, Pressable, text input and scrolling.
+
+| Web | React Native | Watch out for |
+|---|---|---|
+| `<div>` | `<View>` | It cannot hold text. A loose string is not drawn |
+| `<p>`, `<span>`, `<h1>` | `<Text>` | Styles are inherited only from `Text` to `Text` |
+| `<img src>` | `<Image source={{ uri }}>` | With no size it is 0 by 0, even after it loads |
+| `<img src="/logo.png">` | `<Image source={require('./logo.png')}>` | The path must be known when the app is built |
+| `<button>`, `onClick` | `<Pressable onPress>` | Add `role="button"`, or a screen reader is not told it is one |
+| `<input>` | `<TextInput>` | `onChangeText` gives you a string, not an event |
+| `<form onSubmit>` | `onSubmitEditing` on the input | There is no form. The keyboard can cover the input |
+| `<ul>` with `.map()` | `<FlatList data renderItem>` | `.map()` creates every row before the first frame |
+| A long page | `<ScrollView>` | Nothing scrolls unless you ask |
+| `<input type="checkbox">` | `<Switch>` | It looks different on each platform |
+| `alert()`, `confirm()` | `Alert.alert()` | Android shows three buttons at most |
+
+## Styles
+
+From the chapters on styles, flexbox and platform differences.
+
+| Web | React Native | Watch out for |
+|---|---|---|
+| `className="card"` | `style={styles.card}` | No selectors, and no cascade |
+| `class="a b"` | `style={[a, b]}` | The last one wins |
+| `padding: 16px` | `padding: 16` | `'16px'` is ignored, without an error |
+| `padding: 16px 24px` | `paddingVertical: 16, paddingHorizontal: 24` | The shorthand string is ignored too |
+| `line-height: 1.5` | `lineHeight: 24` | It is in points. `1.5` collapses the text |
+| `display: flex` | Nothing: every view already is | The direction starts as `column` |
+| Items shrink to fit | `flexShrink: 1` | The default is 0, so rows overflow |
+| `:hover` | None | A finger does not hover |
+| `:active` | `style={({ pressed }) => …}` | On `Pressable` only |
+| `box-shadow` | `boxShadow` | The `shadow…` styles drew nothing on Android |
+| `font-family: a, b, c` | `fontFamily: 'a'` | One name, and no warning if it is missing |
+| `env(safe-area-inset-top)` | `useSafeAreaInsets().top` | You need it on every screen without a header |
+
+## Browser APIs
+
+From the chapters on where your JavaScript runs, storage, the network, and camera and location.
+
+| Web | React Native | Watch out for |
+|---|---|---|
+| `document` | A `ref` | `window` exists, so testing for it proves nothing |
+| `localStorage` | `AsyncStorage` | Asynchronous, and strings only |
+| A token in a cookie or in storage | `SecureStore` | `AsyncStorage` is not encrypted |
+| `fetch('/api')` | `fetch('https://…/api')` | No origin: no relative URLs, and no CORS |
+| `navigator.onLine` | NetInfo | It is `undefined` here |
+| `navigator.geolocation` | `expo-location` | Ask for permission first. Location can be off as well |
+| `getUserMedia` | `expo-camera` | Mount `CameraView` only after permission |
+| `getBoundingClientRect()` | The same, on a ref | It works in `useLayoutEffect` |
+| `setInterval` in a hidden tab | It stopped in the background | Compare times. Do not count ticks |
+| `visibilitychange` | `AppState` | A permission dialog also changes it |
+
+## Moving around
+
+From the chapters on screens, stacks and tabs, the back button, deep links and Expo Router.
+
+| Web | React Native | Watch out for |
+|---|---|---|
+| `<a href>`, `<Link>` | `navigation.navigate()`, or `<Link>` in Expo Router | |
+| `<a href>` to another site | `Linking.openURL()` | It leaves your app |
+| A page unmounts when you leave | It stays mounted underneath | Its timers go on. Use `useFocusEffect` |
+| The browser's back button | Android's, and your own in the header | On the first screen, back leaves the app |
+| "Leave site?" | `usePreventRemove` | |
+| Any URL opens any page | A `scheme` and a linking config | A link that starts the app has nothing behind it |
+
+## Speed
+
+From the chapters on lists, re-renders, animation and profiling.
+
+| Web habit | On a phone | The run behind it |
+|---|---|---|
+| "React is fast enough" | `memo` on rows, and props that stay the same | 93 ms against 6.1 ms for 140 rows |
+| Animate in `requestAnimationFrame` | Reanimated, or `useNativeDriver: true` | The JavaScript one froze for five seconds |
+| CSS shrinks a big image | Ask the server for the size you draw | Big photos cost about 60 MB more |
+| Test on your laptop | Test a release build on a real phone | The same render took eleven times as long |
+
+<Says who="tab">Is there anything that I can keep as it is?</Says>
+<Says who="phone">Components, props, hooks, context, your reducers, your types and your API client. That is most of what you know.</Says>
+
+## Tools
+
+From the chapters on the toolchain and on shipping.
+
+| Web | React Native |
+|---|---|
+| Vite, webpack | Metro |
+| Next.js | Expo |
+| Open localhost in a browser | Open the project in Expo Go, or in a development build |
+| `npm install` | `npx expo install`, for anything with native code |
+| Hot reload | Fast Refresh |
+| `npm run build` | A build made with Android's or Apple's tools |
+| Deploy, and everyone has it | Upload, a review, and then users update when they do |
+| Fix it with another deploy | An over-the-air update, for JavaScript only |
+
+<Aside title="How far to trust this page">
+<p>The runs were on an Android emulator, with React Native 0.88.2 and Expo SDK 58. The numbers compare one run with another and are not promises about your phone. iOS was not run.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="You paste a component from a web project and change div to View. The layout is stacked instead of in a row, there is no padding, and a label is missing. Which three rows explain it?"
+  options={[
+    { text: 'The column default, the ignored &quot;16px&quot;, and text outside a Text.', correct: true, why: 'These are the three most common surprises in a first port. Only the last one logs an error.' },
+    { text: 'Missing memo, a missing key, and no safe area.', why: 'Those are real, but they show up as slowness, a warning and overlap with the clock.' },
+    { text: 'No CORS, no document, and no localStorage.', why: 'Those are about browser APIs. This component has only a layout.' },
+  ]}
+/>
+
+<Quiz
+  question="Which of these moves from a web app to a phone app without a change?"
+  options={[
+    { text: 'A chart library that draws into an SVG element.', why: 'It needs a document to put the element in.' },
+    { text: 'A reducer and the types for its actions.', correct: true, why: 'Anything that only calculates moves as it is. The chapter on porting shares one such file between two apps.' },
+    { text: 'A stylesheet.', why: 'There are no selectors to match. Styles become objects.' },
+  ]}
+/>
+
+## What to take with you
+
+- React moves over. The browser does not.
+- Most failures are silent: a string style, a font, a word outside `Text`. When something is missing, look here first.
+- Measure on a phone. Your laptop is not a guide.

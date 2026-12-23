@@ -1,0 +1,129 @@
+---
+title: Expo or bare React Native
+summary: "Expo keeps the native projects as output, made from app.json. Bare React Native has you keep them yourself. A run shows what gets generated from six files, and what happened to a line that was edited by hand."
+minutes: 9
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+Search for how to do something in React Native, and you will find two kinds of answers. One says "add this to `app.json`". The other says "open `AndroidManifest.xml`". They are written for two ways of working, and this chapter is about which one is yours.
+
+## The question behind it
+
+A React Native app needs two native projects: a Gradle project for Android and an Xcode project for iOS. Somebody has to own them.
+
+- **Bare React Native:** you do. The folders `android/` and `ios/` are in your repository, and you edit them.
+- **Expo:** a tool does. It makes the folders from `app.json` when a build needs them.
+
+You know this choice from the web. You can write a webpack configuration, or you can use a framework that has one inside.
+
+React Native's own documentation takes a side: "if you're building a new app with React Native, we recommend using a Framework" (reactnative.dev, "Get Started with React Native"), and the one it shows is Expo.
+
+## What Expo generates
+
+Here is the whole app of the shipping chapters, apart from its native module and its packages:
+
+<Verdict side="native" command="sh prebuild.sh" outcome="output">
+```text
+  ./app.json
+  ./App.tsx
+  ./assets/icon.png
+  ./index.ts
+  ./package.json
+  ./tsconfig.json
+== 2. expo prebuild, 12 s
+files in android/: 36
+<string name="app_name">Pothole</string>
+```
+</Verdict>
+
+`expo prebuild` read `app.json` and wrote 36 files: Gradle scripts, a manifest, icons in several sizes, and two Kotlin files that start React Native. In the bare way, those 36 files are yours from the first day, with a similar number for iOS.
+
+## What happens to your own edits
+
+Next, the script adds a comment to one of the generated Kotlin files, as you might after reading an answer online. Then it changes the name and adds a permission in `app.json`, and runs `expo prebuild` again:
+
+<Verdict side="native" command="sh prebuild.sh" outcome="output">
+```text
+== 3. after a comment added by hand
+<string name="app_name">Pothole</string>
+CAMERA permission: 0   my comment: 1
+== 4. app.json changed, expo prebuild
+<string name="app_name">Pothole Pro</string>
+CAMERA permission: 1   my comment: 0
+```
+</Verdict>
+
+The new name and the permission are there. The comment is gone, and nothing asked first. That is the deal: with Expo, `android/` is output, like `dist/` on the web. You would not fix a bug by editing `dist/`.
+
+So keep `android/` and `ios/` out of git, and you cannot make this mistake for long.
+
+<Says who="tab">What if I really need to change a line in there?</Says>
+<Says who="phone">Then write down how to change it, and it will be changed every time.</Says>
+
+## Config plugins
+
+"Write down how" has a name: a config plugin. It is a function that runs during prebuild and edits the native project. Many packages bring one. The app here uses one to allow plain `http` for its test server:
+
+```json
+"plugins": [
+  ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+]
+```
+
+You can write your own as well. That is more work than editing a file once, and it pays off at the first upgrade.
+
+## Upgrades
+
+This is where the two ways differ most. A new version of React Native often comes with changes to the native projects.
+
+With Expo, you raise the version, let `npx expo install --fix` choose matching packages, and generate the folders again from the new template. With bare React Native, you compare the old template with the new one and carry the differences into your own files, between your own edits. A website called the Upgrade Helper shows you these differences, and that such a site is needed tells you something.
+
+As the store chapter shows, you will have to upgrade about once a year. Count that work when you choose.
+
+## Things people say about Expo
+
+- **"You cannot use native code."** You can. The chapter on native modules wrote Kotlin inside an Expo app. What cannot run your native code is Expo Go.
+- **"You have to pay for the builds."** You can build on your own computer. The builds in these chapters were made that way, with Gradle, and without an account.
+- **"It makes the app bigger."** A bit. In the release build, Expo's core library was 1.5 MB of 21. React Native's own was 7.
+- **"It locks you in."** The generated folders are ordinary native projects. If you want to stop, commit them, and you have a bare app.
+
+## When bare is right
+
+- React Native is going into an app that already exists, with native projects that other people own.
+- You need a change to the native build that no plugin can make, and you have somebody who knows Gradle and Xcode well.
+- You are working in a bare project already, and it works. You can still use most of Expo's packages in it.
+
+<Aside title="Not tested here">
+<p>All runs in this course used Expo. No bare project was built, so what this chapter says about working in one comes from the documentation. Prebuild was run for Android only.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="You fixed a problem by editing android/app/src/main/AndroidManifest.xml in an Expo project. A week later, the fix is gone. Why?"
+  options={[
+    { text: 'Metro overwrote it.', why: 'Metro only handles JavaScript and assets.' },
+    { text: 'prebuild made the folder again from app.json.', correct: true, why: 'In the run, a line added by hand was lost at the next prebuild. Put the change in app.json or in a config plugin.' },
+    { text: 'Android removes unknown settings.', why: 'The file was written again on your computer, before any build.' },
+  ]}
+/>
+
+<Quiz
+  question="You start a new app on your own, and you know that you will need some Kotlin. Expo or bare?"
+  options={[
+    { text: 'Bare, because Expo cannot run Kotlin.', why: 'It can. Local modules are compiled into your build.' },
+    { text: 'Expo, with a local module and a development build.', correct: true, why: 'You write the Kotlin that you need and leave the other files to the tool.' },
+    { text: 'Expo Go is enough.', why: 'Expo Go does not contain your Kotlin, and it cannot load it.' },
+  ]}
+/>
+
+## What to take with you
+
+- The question is who owns `android/` and `ios/`: you, or a tool.
+- With Expo they are output. Edits by hand are lost, so put changes in `app.json` or in a plugin.
+- Expo apps can have native code. Expo Go cannot load it.
+- For a new app, start with Expo. You can leave later by committing the folders.

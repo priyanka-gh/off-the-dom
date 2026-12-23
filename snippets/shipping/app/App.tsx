@@ -19,6 +19,7 @@ function Button({ title, onPress }: { title: string; onPress: () => void }) {
 export default function App() {
   const [battery, setBattery] = useState<number>();
   const [note, setNote] = useState('');
+  const [report, setReport] = useState<{ title: string } | undefined>({ title: LABEL });
   useEffect(() => {
     log(`${LABEL}; model ${PhoneFacts.model()}; __DEV__ ${__DEV__}`);
     log(`runtimeVersion ${Updates.runtimeVersion}; embedded ${Updates.isEmbeddedLaunch}; updateId ${Updates.updateId}`);
@@ -39,12 +40,13 @@ export default function App() {
 
   return (
     <View style={{ flex: 1, paddingTop: 90, padding: 20, gap: 14, backgroundColor: '#fff' }}>
-      <Text style={{ fontSize: 28 }}>{LABEL}</Text>
+      <Text style={{ fontSize: 28 }}>{report!.title}</Text>
       <Text style={{ fontSize: 18 }}>{PhoneFacts.model()}</Text>
       <Text style={{ fontSize: 18 }}>Battery: {battery ?? '…'}%</Text>
       <Button title="Get update" onPress={update} />
       <Button title="Reload" onPress={() => { Updates.reloadAsync(); }} />
       <Button title="JavaScript error" onPress={() => { const report: any = undefined; report.title; }} />
+      <Button title="Render error" onPress={() => setReport(undefined)} />
       <Button title="Native crash" onPress={() => { try { PhoneFacts.crash(); log('crash() returned normally'); } catch { log('caught it'); } }} />
       <Text style={{ fontSize: 18 }}>{note}</Text>
     </View>

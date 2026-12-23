@@ -1,0 +1,7 @@
+Success
+airplane mode: enabled
+TotalTime: 6387
+process: u0_a210       6043 153424 dev.offthedom.pothole
+[app] Bundle A; model Google sdk_gphone64_x86_64, Android 15; __DEV__ false
+[app] runtimeVersion 1.0.0; embedded true; updateId 3430345a-0720-4d10-bf7f-1d726c29b1fc
+[app] battery 100%

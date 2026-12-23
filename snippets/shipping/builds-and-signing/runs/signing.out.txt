@@ -1,0 +1,10 @@
+== 1. install the build signed with the debug key
+Success
+== 2. make a key, and sign the same file with it
+V3.0 Signer: certificate DN: CN=Pothole Test
+V3.0 Signer: certificate SHA-256 digest: f1d5285e8793c325bf294f526acacf9cddb693c62f17a563d8f9200b25518267
+== 3. install it over the first
+Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package dev.offthedom.pothole signatures do not match newer version; ignoring!]
+adb: failed to install mine.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package dev.offthedom.pothole signatures do not match newer version; ignoring!]
+== 4. an APK with no signature
+adb: failed to install none-aligned.apk: Failure [INSTALL_PARSE_FAILED_NO_CERTIFICATES: Failed to collect certificates from /data/app/vmdl1575278767.tmp/base.apk: Attempt to get length of null array]

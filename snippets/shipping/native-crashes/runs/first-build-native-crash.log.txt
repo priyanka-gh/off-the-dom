@@ -1,0 +1,12 @@
+FATAL EXCEPTION: main
+Process: dev.offthedom.pothole, PID: 6524
+java.lang.NullPointerException
+	at nj.run(r8-map-id-ad2c5d61d7e499ff7a70e4fffcd3dd9d6bd3fe410e20556e95435be56d306b20:7)
+	at android.os.Handler.handleCallback(Handler.java:959)
+	at android.os.Handler.dispatchMessage(Handler.java:100)
+	at android.os.Looper.loopOnce(Looper.java:232)
+	at android.os.Looper.loop(Looper.java:317)
+	at android.app.ActivityThread.main(ActivityThread.java:8705)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)

@@ -1,0 +1,155 @@
+---
+title: What a native app actually is
+summary: "A release build, opened up. One file of 21 MB holds compiled libraries, an engine and 1.2 MB of your JavaScript, already turned into bytecode. It is installed, it starts with the network off, and the phone gives it a process and a user of its own."
+minutes: 9
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+import Flow from '../../../components/Flow.astro';
+
+A web app is an address. You type it, and the browser fetches some HTML, CSS and JavaScript, runs them, and forgets most of it afterwards. A native app is a file. This chapter takes a small React Native app, built the way you would build it for a store, and looks inside the file.
+
+The app has one screen with a few buttons. It is the one the shipping chapters use.
+
+## One file
+
+On Android the file is an APK, which is a zip archive. This one was built for one kind of processor:
+
+<Verdict side="native" command="sh inspect.sh" outcome="output">
+```text
+size: 21086 KB, 604 files
+== the largest files
+   7087 KB  lib/x86_64/libreactnative.so
+   4526 KB  classes.dex
+   2765 KB  lib/x86_64/libhermesvm.so
+   1506 KB  lib/x86_64/libexpo-modules-core.so
+   1222 KB  lib/x86_64/libc++_shared.so
+   1193 KB  assets/index.android.bundle
+```
+</Verdict>
+
+Read it as a list of who does what:
+
+- `libreactnative.so` is React Native itself, compiled C++.
+- `classes.dex` is the Kotlin and Java code: React Native's, Expo's, and any that you add.
+- `libhermesvm.so` is the JavaScript engine. A browser brings its own engine. An app has to carry one.
+- `index.android.bundle` is your code, with React and every package you import.
+
+So your part is 1.2 MB of 21. The rest is what a browser would have had already.
+
+<Says who="tab">You put a whole JavaScript engine inside the app?</Says>
+<Says who="phone">There is nobody here to borrow one from.</Says>
+
+## Your code is in there, but not as text
+
+The bundle does not contain JavaScript that you can read. The build has compiled it to bytecode for Hermes. These are its first bytes, and what the `file` command makes of them:
+
+<Verdict side="native" command="sh inspect.sh" outcome="output">
+```text
+00000000: c61f bc03 c103 191f 6300 0000 1ece fd95  ........c.......
+Hermes JavaScript bytecode, version 99
+```
+</Verdict>
+
+The phone skips the parsing that a browser does on each visit. It is not a hiding place, though. Anybody can download your app and unzip it, and strings such as API keys can be read from bytecode. Treat what is in the bundle as public, as you would on the web.
+
+## What the phone is told
+
+Next to the code there is a manifest. The system reads it before it runs anything:
+
+<Verdict side="native" command="sh inspect.sh" outcome="output">
+```text
+package: name='dev.offthedom.pothole' versionCode='1' versionName='1.0.0'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+application-label:'Pothole'
+native-code: 'x86_64'
+```
+</Verdict>
+
+The package name does the job of a web address. It is the identity of the app on the phone and in the store, and you cannot change it after release without making a new app. Even using the internet is a permission that the app has to list.
+
+## It starts with no network
+
+Here the app is installed on the test phone, the phone is put in airplane mode, and the app is opened. There is no development server.
+
+<Verdict side="native" command="sh app.sh" outcome="output">
+```text
+Success
+airplane mode: enabled
+TotalTime: 6387
+process: u0_a210       6043 153424 dev.offthedom.pothole
+[app] Bundle A; model Google sdk_gphone64_x86_64, Android 15; __DEV__ false
+```
+</Verdict>
+
+<Device
+  android="/shots/phone/what-a-native-app-is/app.png"
+  ios="pending"
+  caption="The release app, opened in airplane mode on Android 15."
+/>
+
+It drew its screen, because everything it needed was on the phone already. A website needs a service worker for that. Here it is the normal case, and it is your data that needs the network, not your app.
+
+The start took 6.4 seconds. That is a first start on an emulator, straight after installing, so take it as a sign that starting costs something, not as a figure for real phones.
+
+## A process and a user of its own
+
+Look at the `process` line again. The app runs as `u0_a210`, a user that Android made for this app alone. Files that it writes belong to that user, so other apps cannot read them. The browser keeps sites apart by origin. The phone keeps apart whole programs, with the tools of the operating system.
+
+The next number is the process id, and the one after it is memory: about 150 MB for one screen. When the phone runs short of memory, it can end this process while your app is in the background, without asking you.
+
+## From your file to a screen
+
+<Flow
+  stages={[
+    { title: 'Tap the icon', note: 'the system reads the manifest', tone: 'plain' },
+    { title: 'Start a process', note: 'Kotlin code runs first', tone: 'ui' },
+    { title: 'Load Hermes', note: 'it runs your bundle', tone: 'js' },
+    { title: 'React renders', note: 'and asks for native views', tone: 'sun' },
+  ]}
+/>
+
+The first code that runs is not yours. A small `MainActivity`, written in Kotlin and made for you, starts React Native, and that starts your JavaScript. Until your first render there is nothing of yours to show, and that is the reason why apps have a splash screen.
+
+<Aside title="On an iPhone">
+<p>An iOS app is a folder in a zip archive, called an IPA, with the same parts: a compiled program, Hermes, your bundle and a file that describes the app. Building one needs a Mac with Xcode, and the test machine has no Xcode, so none was opened for this chapter.</p>
+</Aside>
+
+## What this changes for you
+
+- **Updates.** Users keep the file they installed until they install a new one. Many versions are in use at the same time.
+- **Size.** You pay for the engine once, about 21 MB here, so 50 KB more JavaScript matters less than it does on a website. Images still count.
+- **Finding it.** There is no link that runs your app. Somebody has to install it first.
+- **Trust.** An installed app can ask for more than a page can, so the store looks at it before anybody else does.
+
+## Check yourself
+
+<Quiz
+  question="Your app shows an API secret in no screen, only in the code. Is it safe in a release build?"
+  options={[
+    { text: 'Yes, the code is compiled to bytecode.', why: 'Bytecode keeps strings. Anyone can unzip the app and read them.' },
+    { text: 'No. Treat it as public, as in a web bundle.', correct: true, why: 'The bundle is a file on the user&#39;s phone. Keep secrets on your server.' },
+    { text: 'Yes, because each app has its own user.', why: 'That protects files from other apps on the phone, not from the person who has the app file.' },
+  ]}
+/>
+
+<Quiz
+  question="Why did the app open in airplane mode?"
+  options={[
+    { text: 'React Native registers a service worker.', why: 'There are no service workers here. Nothing had to be fetched.' },
+    { text: 'The code was installed with the app.', correct: true, why: 'The bundle, the engine and the images are all in the file. Only data has to come over the network.' },
+    { text: 'The phone kept a copy from the last visit.', why: 'It had just been installed, and had never been opened.' },
+  ]}
+/>
+
+## What to take with you
+
+- A native app is a file: compiled libraries, a JavaScript engine, your bundle and a manifest.
+- Your JavaScript was 1.2 MB of 21 here. It is bytecode, and it is still public.
+- The app starts without a network. Only its data needs one.
+- Each app runs in a process of its own, as a user of its own, and the phone may end it.

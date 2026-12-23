@@ -1,0 +1,4 @@
+run 1: alive after 14 s; 1 error logged; 
+run 2: alive after 14 s; 1 error logged; 
+   (no "Get update" on screen)
+tapping again: 

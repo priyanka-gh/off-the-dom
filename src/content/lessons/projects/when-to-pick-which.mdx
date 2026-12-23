@@ -1,0 +1,123 @@
+---
+title: React Native, the web or a PWA?
+summary: "The same small app is a 68 KB download as a website and a 21 MB install as an app. What that buys, what a web app on the home screen can do by now, and a way to decide that starts with your users instead of with the framework."
+minutes: 9
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+This course has taught you how to build an app with React Native. This chapter asks whether you should. You already know how to make a website, and a website is cheaper in almost every way. So the app has to earn its place.
+
+## Three choices
+
+- **A website.** Anyone with the link can use it.
+- **A web app on the home screen**, often called a PWA. It is the same website, with a manifest file, an icon and a service worker. It opens without the browser's bars and can work offline.
+- **A React Native app.** Installed from a store, drawn with native views, with access to the phone.
+
+There is a fourth: your website inside a web view, in an app. Apple's guideline 4.2 asks for more than "a repackaged website", so do not plan on that one.
+
+## What each costs to try
+
+The pothole app from the porting chapter exists in both forms. This is what a browser downloads for the web version:
+
+<Verdict side="tool" command="node size.mjs" outcome="output">
+```text
+web app: 220 KB, 68 KB compressed
+```
+</Verdict>
+
+The shipping chapters' app, which is about as small, came to this as a release build for a single type of processor:
+
+<Verdict side="native" command="sh inspect.sh" outcome="output">
+```text
+size: 21086 KB, 604 files
+```
+</Verdict>
+
+Around 300 times as much. More important than the size is the number of steps. For a website: tap a link. For an app: open the store, read, install, wait, open. Each step loses people. If somebody needs you once, to pay for parking or to read a menu, they will not take those steps.
+
+## What each costs to change
+
+| | Website | React Native app |
+|---|---|---|
+| A fix reaches users | On the next page load | After a review and an update, or over the air for JavaScript |
+| Versions in use | One | Several |
+| Who can say no | Nobody | Two stores |
+| Accounts and fees | A domain | Apple's yearly membership, and Google's one-time US$25 |
+| Work each year with no new features | Little | An upgrade, to keep up with Android and iOS |
+| Devices to test on | Browsers | Phones, on two systems |
+
+## What an app does better
+
+These come from runs in this course:
+
+- **Long lists.** The app handles 10,000 rows with a list component, and scrolls the way the phone scrolls.
+- **Gestures.** With Reanimated, a dragged box follows the finger even while JavaScript is busy.
+- **Moving between screens.** Each screen stays alive under the next one, and swiping back works.
+- **Being there offline.** It opened in airplane mode, with no extra work.
+- **Reaching the phone.** Secure storage, and any native code that you want to add.
+- **Being in the store**, for people who look there first.
+
+And some things that sound like reasons, but often are not: the camera, location and offline use all exist on the web too. Check whether the web's version is enough for you before you count them.
+
+## What a web app can do by now
+
+Two things about iPhones used to settle this question, and have changed:
+
+- **Notifications.** Since iOS 16.4, a web app can send push notifications, but only after the user has added it to the Home Screen (webkit.org, "Web Push for Web Apps on iOS and iPadOS"). The user has to do that by hand, from the Share menu.
+- **Storage.** Safari deletes what a site's scripts have stored "after 7 days of no user interaction with the website". Web apps on the Home Screen are exempt (webkit.org, "Tracking Prevention in WebKit").
+
+So on an iPhone, the good version of your web app starts when somebody adds it to the Home Screen. For staff who are told to do it, that works. Most of the public never will.
+
+<Says who="tab">I can sit on the home screen too, you know.</Says>
+<Says who="phone">You can. Somebody has to put you there first.</Says>
+
+## Five questions
+
+Answer them in this order, and stop when you have a clear answer.
+
+1. **How often will one person use it?** Once or twice: a website. Every day: go on.
+2. **Do they come from a link or a search?** Then you need a website in any case. The question is only whether there is an app as well.
+3. **Is there one thing it must do that the web cannot?** Work in the background, talk to a device, or something that needs native code. If so: an app.
+4. **Is the feel of it the product?** Drawing, a chat, a feed that people scroll for an hour. Then an app is worth its price.
+5. **Can you afford it each year?** Two stores, upgrades, old versions and testing. If you cannot, a good website is better than an app that was left behind.
+
+## Three examples
+
+- **A restaurant's menu and bookings.** A website. People come from a search and stay for a minute.
+- **An internal tool for forty warehouse workers.** Start with a web app on the Home Screen. You can ask everybody to install it, and update it for all of them at once. Move to React Native if scanning or work offline turns out not to be good enough.
+- **A running tracker.** An app. It must go on recording with the screen off, and people open it several times a week.
+
+<Aside title="You can have both">
+<p>If you need a website and an app, share what has no screen: types, rules and API calls. React Native can also draw to the web, with React Native Web, and Expo supports it. That suits an app that should open in a browser as well. It suits a site that lives from search and fast first loads less well. This course has not measured it.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A city wants residents to report a pothole with a photo. Most people will do it once a year. What do you build first?"
+  options={[
+    { text: 'A React Native app, because it needs the camera.', why: 'A web page can take a photo as well. Few people install an app for something they do once a year.' },
+    { text: 'A website that works well on phones.', correct: true, why: 'Used rarely, and reached from a link or a sign on the street. There is nothing here that the web cannot do.' },
+    { text: 'A website in a web view, in both stores.', why: 'You would get the costs of an app without its strengths, and Apple&#39;s guideline 4.2 is against it.' },
+  ]}
+/>
+
+<Quiz
+  question="Your web app must send notifications to iPhones. What has to be true?"
+  options={[
+    { text: 'It cannot be done without an app from the store.', why: 'It has been possible since iOS 16.4.' },
+    { text: 'The user has added it to the Home Screen.', correct: true, why: 'WebKit offers Web Push to Home Screen web apps. It is the step that most of the public does not take.' },
+    { text: 'The site only has to ask for permission in Safari.', why: 'In Safari on an iPhone, WebKit describes this for web apps on the Home Screen, not for open tabs.' },
+  ]}
+/>
+
+## What to take with you
+
+- A website is the default. An app has to earn its install, its reviews and its yearly upgrade.
+- Ask how often people come back before you ask what the technology can do.
+- Camera, location, offline and push all exist on the web, with limits. Know the limits, then decide.
+- Being part of somebody's day, and feeling right in the hand, is what an app is good at.
