@@ -7,7 +7,8 @@ set -e
 cd "$(dirname "$0")"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
-export CI=1
+# WATCH=1 leaves Metro watching files, for Fast Refresh.
+[ -n "$WATCH" ] || export CI=1
 
 pkill -f "expo start --android" 2>/dev/null || true
 adb shell am force-stop host.exp.exponent || true

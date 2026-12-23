@@ -1,0 +1,27 @@
+== total.js
+function total(prices) {
+  return prices.reduce((a, b) => a + b, 0);
+}
+print(total([3, 4]));
+== first bytes of total.hbc
+00000000: c61f bc03 c103 191f 6300 0000 5a5f 97d5  ........c...Z_..
+Hermes JavaScript bytecode, version 99
+== part of the bytecode
+Function<total>(2 params, 15 registers, 1 numbers, 1 non-pointers):
+Offset in debug table: source 0x0017
+    LoadParam         r4, 1
+    GetByIdShort      r3, r4, 0, "reduce"
+    LoadConstZero     r0
+    LoadConstUndefined r1
+    CreateClosure     r2, r1, NCFunction<>
+    Call3             r2, r3, r4, r2, r0
+    Ret               r2
+
+NCFunction<>(3 params, 2 registers, 0 numbers, 0 non-pointers):
+Offset in debug table: source 0x0022
+    LoadParam         r1, 2
+== a syntax error is found while compiling
+bad.js:1:11: error: invalid expression
+const x = ;
+          ^
+Emitted 1 errors. exiting.

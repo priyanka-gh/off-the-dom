@@ -1,0 +1,167 @@
+---
+title: Expo, Metro and the toolchain
+summary: "What npx expo start really starts. Metro served one 4 MB file of 742 modules, and a different file to an iPhone than to Android. An edit reached the running app with its state intact, and a syntax error showed up on the phone."
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+import Flow from '../../../components/Flow.astro';
+
+On the web, you run `npm run dev`, a server starts, and you open a page. In React Native you run `npx expo start`, a server starts, and an app opens on a phone. The first half is much the same. The second half has more parts, with names that people use as if you already knew them. This chapter names each one and watches it work.
+
+## Four names
+
+- **React Native** is the library: `View`, `Text`, the renderer, and the native code that makes real views.
+- **Metro** is the bundler and the development server. It does the job that Vite or webpack does for a web app.
+- **Expo** is a framework around React Native, in the way that Next.js is a framework around React. It adds the `expo` command, a large set of packages (camera, location, storage) and ways to build the app.
+- **Expo Go** is an app from the app store. It is a finished native app with React Native and many of Expo's packages already inside, and it can load your JavaScript.
+
+The last one is the one with no web equivalent. A browser is already on every computer, ready to run any page. A phone has nothing of that kind for React Native, so either you build a native app of your own, or you borrow Expo Go while you are learning. Every phone run in this course so far borrowed it.
+
+<Flow
+  stages={[
+    { title: 'Your files', code: 'App.tsx', tone: 'js' },
+    { title: 'Metro', note: 'on your computer: one bundle', tone: 'sun' },
+    { title: 'Expo Go', note: 'on the phone: runs it in Hermes', tone: 'native' },
+    { title: 'Screen', tone: 'ui' },
+  ]}
+  caption="Development. In a release build, the bundle is inside your own app, and Metro and Expo Go are not involved."
+/>
+
+## What Metro serves
+
+Metro speaks plain HTTP, so you can ask it for the same thing the phone asks for. The script did that with `curl`, for the small app used in this chapter:
+
+<Verdict side="tool" command="sh toolchain.sh" outcome="output">
+```text
+platform=android&dev=true: 4173 KB, 742 modules, greeting from greeting.android.ts
+platform=android&dev=false&minify=true: 1033 KB, 622 modules, greeting from greeting.android.ts
+platform=ios&dev=true: 4165 KB, 741 modules, greeting from greeting.ios.ts
+```
+</Verdict>
+
+The app is one screen with one button. Its bundle is 742 modules in one file of about 4 MB. Nearly all of that is React, React Native and Expo.
+
+On the web that would be alarming, because each visitor downloads it. Here it is the development version, travelling from your computer to your phone. The second line is closer to what ships: development checks removed and names shortened, it is a quarter of the size. Even that is not downloaded at each start. It is installed with the app.
+
+This is why some web habits matter less here. Splitting a bundle by route saves a visitor's download, and there is no download to save. The code still has to be loaded and run when the app starts, so a huge app can start slowly, but the first question is no longer "how many kilobytes?".
+
+## One import, two files
+
+Look at the end of those lines. The app has this import:
+
+```ts
+import { where } from './sample-assets/greeting';
+```
+
+There are three files it could mean: `greeting.ts`, `greeting.android.ts` and `greeting.ios.ts`. Metro built a different bundle for each platform, and picked the file whose name matched.
+
+So when the two platforms need different code, you can give each a file, and the rest of the app imports one name. A web bundler builds one site for all browsers. Metro builds one bundle per platform.
+
+For a small difference, `Platform.OS === 'ios'` in the code is enough. Use separate files when one side imports something that the other must not have.
+
+## Editing a running app
+
+React developers expect to save a file and see the change without losing their place. It works on a phone too, and is called **Fast Refresh**. The script tapped the button three times, then changed a colour in the file:
+
+<Verdict side="native" command="sh toolchain.sh" outcome="output">
+```text
+== first load
+[tool] module App.tsx evaluated, greeting came from greeting.android.ts
+[tool] render: colour orange, taps 0
+[tool] App mounted
+== changed the colour, after three taps
+[tool] module App.tsx evaluated, greeting came from greeting.android.ts
+[tool] render: colour gold, taps 3
+[tool] App unmounted
+[tool] App mounted
+```
+</Verdict>
+
+The new colour is there, and so are the three taps. State survived the edit.
+
+The last two lines deserve a look. The component's effect was cleaned up and run again, though its state was kept. React does this on every Fast Refresh, so that an effect you have edited takes hold. If saving a file makes your app reconnect to something or send a request again, this is why. It does not happen to your users.
+
+The line about the module tells you something as well. The whole file ran again, including the code outside the component. A variable that you keep at the top of a file starts over on each save.
+
+## A mistake, on the phone
+
+Then the script saved a file with a syntax error in it. The message went to the terminal, and to the phone:
+
+<Device
+  shots={[{ label: 'Android', src: '/shots/phone/expo-metro-and-the-toolchain/syntax-error.png' }]}
+  caption="Metro could not compile the file. The app shows where."
+/>
+
+<Verdict side="tool" command="sh toolchain.sh   (trimmed)" outcome="error">
+```text
+ERROR  SyntaxError: App.tsx: Unexpected token (17:115)
+```
+</Verdict>
+
+It is the error overlay you know from the web, on the device. The `(17:115)` is the line and the column.
+
+<Says who="tab">So it is the same loop I have now. Save, look, save.</Says>
+<Says who="phone">Yes, as long as you change JavaScript. If you add a package with native code in it, I need a new app, not a new bundle.</Says>
+
+## Where the comparison stops
+
+That last point is the most important difference from a web toolchain. Your project has two layers.
+
+The **JavaScript layer** is everything Metro bundles. It changes in a second.
+
+The **native layer** is the compiled app: React Native itself, and the native half of packages like the camera. It changes only when the app is built again, by Android's or Apple's own tools, and that takes minutes.
+
+Expo Go is a native layer that someone else has built. It includes a fixed set of packages. Install one that is not in the set, and your JavaScript will ask for native code that is not there. At that point you make a **development build**: your own app, with your own native packages, which loads its JavaScript from Metro as Expo Go does. The chapters on native modules and on builds do this for real.
+
+| | Changes when | How long |
+|---|---|---|
+| Your components, styles, logic | you save | about a second |
+| A package that is only JavaScript | you install it and reload | seconds |
+| A package with native code | you build the app again | minutes |
+| The app's icon, name, permissions | you build the app again | minutes |
+
+## The commands you will use
+
+- `npx create-expo-app@latest` makes a new project.
+- `npx expo start` starts Metro, and shows a code to scan with Expo Go.
+- `npx expo install <package>` installs a package in the version that fits your Expo version. Use it instead of `npm install` for anything native. A version that does not match the native layer is a common cause of strange errors.
+- `npx expo run:android` builds your own app and installs it on a phone or an emulator.
+
+Expo is not required. React Native can be used without it, and the chapter "Expo or bare React Native" compares the two. React Native's own documentation recommends starting with a framework, and names Expo.
+
+<Aside title="Expo Go follows one Expo version">
+<p>An Expo Go app supports one version of the Expo SDK at a time, and stores offer the latest. If your project is older, the store's Expo Go may refuse to open it. While these runs were made, the app showed a notice that the next release would "only support SDK 59", and this course uses 58. A development build does not have this problem, because it belongs to your project.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="You install a package that contains native code. The import works, and then the app says the native module cannot be found. Why?"
+  options={[
+    { text: 'Metro has not noticed the package. Restarting it will help.', why: 'Metro found the JavaScript half, or the import would have failed. The native half is not in the app.' },
+    { text: 'The app on the phone was built before the package was added.', correct: true, why: 'Metro delivers JavaScript only. Native code arrives with a new build of the app.' },
+    { text: 'Native packages do not work with Expo.', why: 'They do. Those not in Expo Go need a development build.' },
+  ]}
+/>
+
+<Quiz
+  question="You save a file and your chat screen reconnects to the server, though the text you had typed is still there. What happened?"
+  options={[
+    { text: 'The app restarted.', why: 'The typed text would be gone.' },
+    { text: 'Fast Refresh kept the state, and ran the effects again.', correct: true, why: 'In the run, taps stayed at 3 while the effect was cleaned up and set up again.' },
+    { text: 'The connection code has a bug.', why: 'Cleaning up and connecting again is what the effect should do here. It happens only in development.' },
+  ]}
+/>
+
+## What to take with you
+
+- Metro bundles your JavaScript and serves it to the phone. Expo Go is a ready-made native app that runs it.
+- Metro makes a bundle for each platform. `name.ios.ts` and `name.android.ts` are chosen for you.
+- Fast Refresh keeps state and runs effects again.
+- JavaScript changes in a second. Native code changes only with a new build.
+- Install native packages with `npx expo install`, so that their versions match.

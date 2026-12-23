@@ -1,0 +1,15 @@
+   script: tap Show alert
+   buttons, left to right: CANCEL ARCHIVE DELETE 
+   script: tap outside the alert
+   buttons, left to right: CANCEL ARCHIVE DELETE 
+   script: tap Cancel
+   script: tap Show four
+   buttons, left to right: CANCEL ARCHIVE DELETE 
+   script: tap Archive
+   script: tap Show toast
+[plat] Platform.OS android, Version 35 (number)
+[plat] select: android branch
+[plat] select without android: default branch; native: native branch
+[plat] ready
+[plat] Cancel
+[plat] Archive

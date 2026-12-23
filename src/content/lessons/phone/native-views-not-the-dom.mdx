@@ -1,0 +1,184 @@
+---
+title: Native views, not the DOM
+summary: "The same card, once in Chrome and once on a phone. Chrome kept all 13 elements. Android's own list of what was on screen had 10 views: the text and the switch were real Android widgets, and three of the wrappers did not exist."
+minutes: 10
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+import Flow from '../../../components/Flow.astro';
+
+Take a small card: a title, a line saying "Reported today", an "Urgent" label, a switch, a text field and a photo. On the web you know what it is made of, because you can open the developer tools and look at the elements. This chapter opens the same kind of view on a phone, and finds something you did not write, and some things you did write missing.
+
+## The card in Chrome
+
+Written with `div`s, this is the tree Chrome holds:
+
+<Verdict side="web" command="node ../phone/native-views-not-the-dom/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+main
+  div.card
+    div.row
+      div.grow
+        div.wrapper
+          p
+            b
+          p
+    div.kept
+      p
+    input
+    input
+    img
+13 elements
+```
+</Verdict>
+
+One element for each tag, in the order they were written. That tree is the DOM. Your CSS finds things in it, `querySelector` searches it, and a browser extension can change it.
+
+## The same card on a phone
+
+Here is the React Native version, trimmed. The layout has the same wrappers inside wrappers, as real screens do:
+
+```tsx
+<ScrollView>
+  <View style={{ backgroundColor: '#ffe8c7', borderRadius: 12, padding: 16 }}>
+    <View style={{ flexDirection: 'row' }}>
+      <View style={{ flex: 1 }}>
+        <View ref={wrapper} style={{ paddingBottom: 8 }}>
+          <Text>Pothole on <Text style={{ fontWeight: 'bold' }}>Mill Road</Text></Text>
+          <Text>Reported today</Text>
+        </View>
+      </View>
+    </View>
+    <View collapsable={false}><Text>Urgent</Text></View>
+    <Switch value />
+    <TextInput placeholder="Add a note" />
+    <Image source={photo} />
+  </View>
+</ScrollView>
+```
+
+<Device
+  android="/shots/phone/native-views-not-the-dom/card-android.png"
+  ios="pending"
+  caption="The card on Android 15, in Expo Go."
+/>
+
+There are no developer tools for elements here, but Android can list the views on the screen (`adb shell dumpsys activity top`). This is its answer, with the coordinates in pixels, relative to the parent:
+
+<Verdict side="native" command="sh tree.sh" outcome="output">
+```text
+ReactScrollView  0,0 to 1080,2400
+  ReactViewGroup  0,0 to 1080,937
+    ReactViewGroup  53,210 to 1028,885
+      ReactTextView  95,252 to 986,330
+      ReactTextView  95,330 to 986,381
+      ReactViewGroup  95,402 to 986,453
+        ReactTextView  0,0 to 891,51
+      ReactSwitch  95,453 to 986,579
+      ReactEditText  95,579 to 986,685
+      ReactImageView
+10 views
+```
+</Verdict>
+
+Nothing in that list is a web element. These are objects of Android's own, the kind every Android app is made of.
+
+## Real widgets
+
+The names tell you where they come from. In React Native's source for Android:
+
+```kotlin
+public open class ReactEditText public constructor(context: Context) : AppCompatEditText(context)
+```
+
+```java
+public class ReactTextView extends AppCompatTextView implements ReactCompoundView
+```
+
+`AppCompatEditText` and `AppCompatTextView` are Android's standard text field and text view. React Native adds to them, and Android does the rest: the cursor, the keyboard, the copy menu, the drawing. The switch in the picture looks like the switches in Android's settings because it is the same kind of object.
+
+This is what "native" means in the name. React Native does not draw a picture of a switch, and it does not show a web page in a frame. It asks the phone for a switch.
+
+<Flow
+  stages={[
+    { title: 'You write', code: '<Switch value />', tone: 'js' },
+    { title: 'React decides', note: 'what should be on screen', tone: 'js' },
+    { title: 'The renderer asks', note: 'for a view of that type', tone: 'sun' },
+    { title: 'Android makes', code: 'ReactSwitch', tone: 'ui' },
+  ]}
+  caption="On iOS the last step asks for an iOS view instead. Your code does not change."
+/>
+
+It has a cost, too. A native switch looks like Android on Android and like iOS on an iPhone. If you want one look everywhere, you draw your own from `View`s. On the web, where the page brings its own styles, looking the same everywhere is the starting point.
+
+## The wrappers that are not there
+
+Now compare the list with the code. Three nested `View`s stand between the card and the title: the row, the `flex: 1` box and the padded wrapper. In Android's list, the title is a direct child of the card.
+
+They are gone. Those three `View`s draw nothing: no background, no border. They only move other things. The layout step works out where everything goes, and then a view that paints nothing is of no use to Android, so none is made. React Native calls this **view flattening**.
+
+The text shows its result. The title sits 42 pixels in from the card's edge (95 less 53), and 42 pixels is the card's padding of 16 at this screen's 2.625 pixels per unit. The three wrappers left their effect on the layout and nothing else.
+
+One `View` in the code also draws nothing, and it is still there: the one around "Urgent". It has `collapsable={false}`, which tells React Native to keep it.
+
+<Says who="tab">So extra wrapper divs are free here?</Says>
+<Says who="phone">The ones that only do layout never become views. React still renders them, and layout still measures them, so they are cheap, not free.</Says>
+
+## React still sees them
+
+Does that mean the wrapper is gone for your code as well? The sample held a ref to the innermost one:
+
+<Verdict side="native" command="sh tree.sh" outcome="output">
+```text
+[tree] wrapper as React sees it: RN:View, 2 children
+```
+</Verdict>
+
+The ref works, and it knows its two children. There are two trees. One belongs to React Native and has every component in it. The other belongs to the phone and has only what must be drawn. Your code works with the first. Android draws the second.
+
+On the web you never had to separate these ideas, because the DOM is both: the thing your code touches, and the thing the browser draws from.
+
+## What you lose without a DOM
+
+- **No selectors.** There is no `document.querySelector`. To reach a view you hold a `ref` to it.
+- **No stylesheet over the whole tree.** Each component gets its own `style`.
+- **No reaching in from outside.** Libraries that find an element by its id and change it have nothing to find. This is why most web libraries that draw things (charts, maps, editors) do not work here, while those that only calculate (dates, validation, state) usually do.
+- **No inner HTML.** There is no parser that turns a string of tags into views.
+
+What you get in return is the phone's own behaviour in its own widgets, without imitating it.
+
+<Aside title="Why the bold text is not a view">
+<p>"Mill Road" is a <code>Text</code> inside a <code>Text</code>, and it is not in Android's list either. That is a different rule: nested text becomes part of its parent's paragraph. The chapter on View and Text covers it.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A teammate wants to delete wrapper Views that only set flex, because &quot;every View is a native view, and that is slow&quot;. What did the run show?"
+  options={[
+    { text: 'They are right: each View becomes an Android view.', why: 'Three of the wrappers in the card had no Android view at all.' },
+    { text: 'Views that only do layout did not become Android views.', correct: true, why: 'They affect layout and are then flattened away. Remove them if they make the code clearer, not for the native view count.' },
+    { text: 'Wrappers are removed from React as well.', why: 'The ref to a flattened wrapper still worked, and reported its two children.' },
+  ]}
+/>
+
+<Quiz
+  question="Why does a React Native TextInput get Android's own copy and paste menu without any code from you?"
+  options={[
+    { text: 'React Native includes a copy of that menu, drawn in JavaScript.', why: 'It does not draw one. The field itself is Android\'s.' },
+    { text: 'Because the field on screen is a real Android text field.', correct: true, why: 'ReactEditText extends AppCompatEditText, so it behaves as Android\'s own field does.' },
+    { text: 'Because Expo Go adds it.', why: 'It comes from the view class in React Native, in any app.' },
+  ]}
+/>
+
+## What to take with you
+
+- Your components become the phone's own views: text views, switches, text fields. There is no page and no DOM.
+- The phone's tree is not the same as yours. Wrappers that draw nothing are flattened away, unless you set `collapsable={false}`.
+- Your code works with React's tree, through refs. There are no selectors.
+- Web libraries that touch elements will not work. Those that only calculate usually will.

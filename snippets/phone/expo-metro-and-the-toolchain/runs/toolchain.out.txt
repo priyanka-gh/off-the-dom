@@ -1,0 +1,29 @@
+== first load
+[tool] module App.tsx evaluated, greeting came from greeting.android.ts
+[tool] render: colour orange, taps 0
+[tool] App mounted
+== the bundle, asked for with curl
+platform=android&dev=true: 4173 KB, 742 modules, greeting from greeting.android.ts
+platform=android&dev=false&minify=true: 1033 KB, 622 modules, greeting from greeting.android.ts
+platform=ios&dev=true: 4165 KB, 741 modules, greeting from greeting.ios.ts
+== changed the colour, after three taps
+[tool] module App.tsx evaluated, greeting came from greeting.android.ts
+[tool] render: colour gold, taps 3
+[tool] App unmounted
+[tool] App mounted
+== changed a line outside the component
+[tool] module App.tsx evaluated, greeting came from greeting.android.ts
+[tool] render: colour gold, taps 3
+[tool] App unmounted
+[tool] App mounted
+== saved a syntax error
+ ERROR  SyntaxError: App.tsx: Unexpected token (17:115)
+
+  15 |   return (
+  16 |     <View style={{ flex: 1, paddingTop: 120, padding: 20, backgroundColor: '#fff' }}>
+> 17 |       <Pressable onPress={() => setTaps((n) => n + 1)} style={{ padding: 30, backgroundColor: COLOUR }}><Text stile=={{ fontSize: 24 }}>Taps: {taps}</Text></Pressable>
+     |                                                                                                                    ^
+  18 |     </View>
+  19 |   );
+  20 | }
+== fixed it

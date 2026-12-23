@@ -1,0 +1,190 @@
+---
+title: iOS and Android differences
+summary: "One codebase, two platforms, and the places where they part. On Android, iOS shadow styles drew nothing, an iPhone font fell back without a word, and the fourth button of an alert disappeared. The iOS side is quoted from React Native's source, because no iPhone was available to run it."
+minutes: 11
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Device from '../../../components/Device.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+
+You have dealt with browser differences: a property that Safari spells its own way, a date field that looks different in Firefox. Those browsers all aim at the same standard. iOS and Android do not. They are two products from two companies, and React Native puts one set of components over both. Most of the time you do not see the join. This chapter is about where you do.
+
+One thing to know before you read on. Every run in this course so far was on Android, because the test machine has no Xcode, the program needed for an iOS simulator. In this chapter, what Android does was run. What iOS does is **read from React Native's source**, and is marked that way. Try those parts on an iPhone before you depend on them.
+
+## Asking which platform you are on
+
+<Verdict side="native" command="sh differences.sh" outcome="output">
+```text
+[plat] Platform.OS android, Version 35 (number)
+[plat] select: android branch
+[plat] select without android: default branch; native: native branch
+```
+</Verdict>
+
+`Platform.OS` is a string. `Platform.select()` takes an object and returns the entry that matches. When there is no entry for the platform, it uses `native`, which covers both phones, or `default`.
+
+```tsx
+const styles = {
+  code: { fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }) },
+};
+```
+
+`Platform.Version` has a trap in it. On Android it was the number 35, which is Android's internal number for Android 15. On iOS, by the source, it is a string, the system version:
+
+```js
+// Platform.ios.js
+get Version(): string {
+  return this.constants.osVersion;
+},
+```
+
+So a comparison such as `Platform.Version >= 33` only means what you intend after you have checked `Platform.OS`.
+
+For larger differences, give each platform its own file, `Button.ios.tsx` and `Button.android.tsx`. The chapter on Metro shows how the right one is picked.
+
+## Shadows
+
+Here are three white boxes. Each asks for a shadow in a different way. Below them are three lines of text, for the next section:
+
+<Device
+  shots={[{ label: 'Android', src: '/shots/device/platform-differences/screen.png' }]}
+  caption="Left to right: the shadow* styles, elevation, and boxShadow. The first box has no shadow at all."
+/>
+
+The first box uses `shadowColor`, `shadowOpacity`, `shadowRadius` and `shadowOffset`. You will find these in many examples. On Android they drew nothing, with no error and no warning. React Native's type definitions do say so, if you hover over them: `shadowOffset`, `shadowOpacity` and `shadowRadius` are marked `@platform ios`.
+
+The second box uses `elevation`, which is marked `@platform android`. It is a single number. Android works out the shadow, and the number also affects which of two overlapping views is on top.
+
+The third uses `boxShadow`, with the same string you would write in CSS. It is not marked for either platform. For new code, start there.
+
+<Says who="tab">I would have copied the shadow styles, seen them work on my iPhone, and shipped it.</Says>
+<Says who="phone">Yes. A style I do not support is not an error. It is only missing. Look at both.</Says>
+
+## Fonts
+
+The second line of text in the screenshot asked for Menlo, a font that comes with iPhones and Macs. Android does not have it. The text appeared in the default font, again without a warning. The third line asked for `monospace`, a name Android knows, and got it.
+
+On the web, `font-family` takes a list, and the browser moves on to the next name when one is missing. `fontFamily` here takes one name. Either choose per platform, as in the example above, or ship your own font file with the app so that both sides have it.
+
+## Alerts
+
+`Alert.alert()` shows the system's own dialog. The test asked for three buttons: Cancel, Archive, and Delete, with `style: 'destructive'` on the last.
+
+<Device
+  shots={[{ label: 'Android', src: '/shots/device/platform-differences/alert.png' }]}
+  caption="The system dialog. Delete is styled like the others, though it asked to be destructive."
+/>
+
+Then it asked for four, adding Share at the end:
+
+<Verdict side="native" command="sh differences.sh" outcome="output">
+```text
+script: tap Show alert
+buttons, left to right: CANCEL ARCHIVE DELETE
+script: tap outside the alert
+buttons, left to right: CANCEL ARCHIVE DELETE
+script: tap Cancel
+script: tap Show four
+buttons, left to right: CANCEL ARCHIVE DELETE
+```
+</Verdict>
+
+Share is gone. This is deliberate, and the comment in `Alert.js` says so:
+
+```js
+// At most three buttons (neutral, negative, positive). Ignore rest.
+const validButtons: AlertButtons = buttons
+  ? buttons.slice(0, 3)
+  : [{text: defaultPositiveText}];
+```
+
+That code is in the Android branch. The iOS branch passes the whole list on. So an alert with four choices can work in your tests on an iPhone and lose one on Android. For more than three choices, build a menu of your own.
+
+Two smaller things. The `destructive` style made no difference on Android. And tapping outside the dialog did not close it, because on Android an alert can be dismissed that way only if you pass `{ cancelable: true }`.
+
+## Things that exist on one side
+
+Some parts of React Native carry a platform's name because the other has nothing like them. This is a toast, a short message that Android shows and then removes:
+
+<Device
+  shots={[{ label: 'Android', src: '/shots/device/platform-differences/toast.png' }]}
+  caption="ToastAndroid.show('Saved', ToastAndroid.LONG)"
+/>
+
+What happens if you call it on an iPhone? From the source, it warns and does nothing else:
+
+```js
+// ToastAndroidFallback.js, used on iOS
+show: function (message: string, duration: number): void {
+  console.warn('ToastAndroid is not supported on this platform.');
+},
+```
+
+`BackHandler` is quieter. iPhones have no system back button, and the iOS version of the module accepts your listener and ignores it:
+
+```js
+// BackHandler.ios.js
+addEventListener(_eventName: BackPressEventName, _handler: BackPressHandler) {
+  return {
+    remove: emptyFunction,
+  };
+},
+```
+
+So there is no need to put `Platform.OS === 'android'` around it. But if the only way to leave one of your screens is the Android back button, an iPhone user is stuck there. Give every screen a way out that can be seen.
+
+## Where the rest are
+
+You have met other differences in earlier chapters. Gathered in one place:
+
+| | Android, as run | iOS |
+|---|---|---|
+| Safe areas | `SafeAreaView` from `react-native` does nothing | It is a native view there (source) |
+| Leaving a screen | A system back button or gesture | A back button in the header, and a swipe from the edge |
+| Permissions | Two refusals and the dialog stops appearing | Different rules, not run in this course |
+| Location switched off | A dialog offers to turn it on | The option for it is marked Android only (types) |
+| Status bar height | `StatusBar.currentHeight` | `null` (source). Use the safe area insets |
+
+Notice how few there are, for a course of this length. Layout, state, lists, requests and navigation were written once.
+
+## How to work with two platforms
+
+- **Test on both from the first week.** Nearly every difference in this chapter was silent. No tool will tell you.
+- **Read the platform notes in the types.** `@platform ios` appears when you hover over a property in your editor.
+- **Prefer what is shared.** `boxShadow` over the shadow styles, and insets over `StatusBar.currentHeight`.
+- **Let some differences be.** People know how their own phone behaves. An Android dialog on Android is correct, though it does not match your design file.
+
+<Aside title="Without a Mac">
+<p>Apple's tools for building and running iOS apps run only on a Mac, with Xcode. Without one, you can run your project in Expo Go on a real iPhone, and Expo's build service can make an iOS app on its own machines. Neither was done for this course.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="An alert offers Edit, Share, Archive and Delete, in that order. Android users say they cannot delete. Why?"
+  options={[
+    { text: 'The destructive style hides the button on Android.', why: 'The style made no difference there. The button was shown when it was among the first three.' },
+    { text: 'Android shows only the first three buttons.', correct: true, why: 'The rest are dropped without a warning. Delete was the fourth.' },
+    { text: 'They closed the alert by tapping outside it.', why: 'Tapping outside did nothing. That needs cancelable: true.' },
+  ]}
+/>
+
+<Quiz
+  question="Your card has a soft shadow on your iPhone and is flat on Android. What is the best fix for new code?"
+  options={[
+    { text: 'Raise shadowOpacity.', why: 'Android ignored that style at any value. It is marked for iOS only.' },
+    { text: 'Use boxShadow.', correct: true, why: 'It is not tied to a platform in the types, takes the CSS syntax you know, and drew a shadow in the Android run.' },
+    { text: 'Shadows are not possible on Android.', why: 'Two of the three boxes had one.' },
+  ]}
+/>
+
+## What to take with you
+
+- `Platform.OS`, `Platform.select()` and `.ios`/`.android` files are for the places where the two must differ.
+- Most differences are silent: a style, a font or a button is missing, with no error.
+- Android alerts have at most three buttons.
+- Prefer `boxShadow`, and choose fonts per platform or ship your own.
+- What this chapter says of iOS comes from source code. Check it on a phone.

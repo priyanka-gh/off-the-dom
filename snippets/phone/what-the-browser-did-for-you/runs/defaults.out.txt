@@ -1,0 +1,16 @@
+== what accessibility tools are told
+text="" class="android.view.ViewGroup" content-desc="Send plain" clickable="false"
+text="Send plain" class="android.widget.TextView" content-desc="" clickable="false"
+text="" class="android.widget.Button" content-desc="Send with role" clickable="false"
+text="Send with role" class="android.widget.TextView" content-desc="" clickable="false"
+== app log at font size 1.0
+[def]    566 ms  plain text: height 27.0, fontScale 1.00
+[def]    566 ms  allowFontScaling={false}: height 27.0
+[def]    589 ms  ready
+[def]    748 ms  active; ticks while away: 0
+[def]    751 ms  plain text: height 27.0, fontScale 1.00
+[def]    751 ms  allowFontScaling={false}: height 27.0
+[def]  32711 ms  background after 61 ticks
+[def]  46145 ms  active; ticks while away: 0
+== app log after setting the phone's font size to 1.5
+[def]  50586 ms  background after 70 ticks

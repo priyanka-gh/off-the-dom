@@ -1,0 +1,547 @@
+Downloading https://services.gradle.org/distributions/gradle-9.4.1-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%..............70%.............80%.............90%.............100%
+
+Welcome to Gradle 9.4.1!
+
+Here are the highlights of this release:
+ - Java 26 support
+ - Non-class-based JVM tests
+ - Enhanced console progress bar
+
+For more details see https://docs.gradle.org/9.4.1/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :gradle-plugin:shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:settings-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:pluginDescriptors
+> Task :gradle-plugin:settings-plugin:pluginDescriptors
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:processResources
+> Task :gradle-plugin:settings-plugin:processResources
+> Task :gradle-plugin:shared:processResources NO-SOURCE
+> Task :gradle-plugin:shared:compileKotlin
+> Task :gradle-plugin:shared:compileJava NO-SOURCE
+> Task :gradle-plugin:shared:classes UP-TO-DATE
+> Task :gradle-plugin:shared:jar
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:processResources NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:compileKotlin
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:classes UP-TO-DATE
+> Task :expo-gradle-plugin:expo-autolinking-plugin-shared:jar
+> Task :gradle-plugin:settings-plugin:compileKotlin
+> Task :gradle-plugin:settings-plugin:compileJava NO-SOURCE
+> Task :gradle-plugin:settings-plugin:classes
+> Task :gradle-plugin:settings-plugin:jar
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:compileKotlin
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:classes
+> Task :expo-gradle-plugin:expo-autolinking-settings-plugin:jar
+> Task :gradle-plugin:react-native-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-module-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-updates-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-gradle-plugin:expo-autolinking-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-module-gradle-plugin:pluginDescriptors
+> Task :expo-updates-gradle-plugin:pluginDescriptors
+> Task :expo-module-gradle-plugin:processResources
+> Task :expo-updates-gradle-plugin:processResources
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:pluginDescriptors
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:processResources
+> Task :expo-gradle-plugin:expo-autolinking-plugin:pluginDescriptors
+> Task :expo-gradle-plugin:expo-autolinking-plugin:processResources
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:compileKotlin
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:classes
+> Task :expo-gradle-plugin:expo-max-sdk-override-plugin:jar
+> Task :gradle-plugin:react-native-gradle-plugin:pluginDescriptors
+> Task :gradle-plugin:react-native-gradle-plugin:processResources
+> Task :expo-gradle-plugin:expo-autolinking-plugin:compileKotlin
+> Task :expo-gradle-plugin:expo-autolinking-plugin:compileJava NO-SOURCE
+> Task :expo-gradle-plugin:expo-autolinking-plugin:classes
+> Task :expo-gradle-plugin:expo-autolinking-plugin:jar
+> Task :gradle-plugin:react-native-gradle-plugin:compileKotlin
+> Task :gradle-plugin:react-native-gradle-plugin:compileJava NO-SOURCE
+> Task :gradle-plugin:react-native-gradle-plugin:classes
+> Task :gradle-plugin:react-native-gradle-plugin:jar
+> Task :expo-module-gradle-plugin:compileKotlin
+> Task :expo-module-gradle-plugin:compileJava NO-SOURCE
+> Task :expo-module-gradle-plugin:classes
+> Task :expo-module-gradle-plugin:jar
+> Task :expo-updates-gradle-plugin:compileKotlin
+> Task :expo-updates-gradle-plugin:compileJava NO-SOURCE
+> Task :expo-updates-gradle-plugin:classes
+> Task :expo-updates-gradle-plugin:jar
+
+> Configure project :
+[32m[ExpoRootProject][0m The Kotlin Gradle plugin used by this build is [32m2.2.10[0m, but the version catalog declares [33m2.2.0[0m. Using the plugin version.
+[32m[ExpoRootProject][0m Using the following versions:
+  - buildTools:  [32m37.0.0[0m
+  - minSdk:      [32m24[0m
+  - compileSdk:  [32m37[0m
+  - targetSdk:   [32m36[0m
+  - ndk:         [32m27.1.12297006[0m
+  - kotlin:      [32m2.2.10[0m
+  - ksp:         [32m2.2.10-2.0.2[0m
+
+> Configure project :app
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+ ℹ️  [33mApplying gradle plugin[0m '[32mexpo-max-sdk-override-plugin[0m'
+  [expo-max-sdk-override-plugin] This plugin will find all permissions declared with `android:maxSdkVersion`. If there exists a declaration with the `android:maxSdkVersion` annotation and another one without, the plugin will remove the annotation from the final merged manifest. In order to see a log with the changes run a clean build of the app.
+WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+ ℹ️  [33mApplying gradle plugin[0m '[32mexpo-updates-gradle-plugin[0m'
+
+> Configure project :expo
+WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+    android.newDsl=false
+to this project's gradle.properties file.
+For more information, see http://developer.android.com/build/r/new-dsl.
+
+To determine what is calling libraryVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+
+Using expo modules
+  - [32mexpo-dom-webview[0m (58.0.2)
+  - [32mexpo-log-box[0m (58.0.16)
+  - [32mexpo-constants[0m (58.0.16)
+  - [32mexpo-eas-client[0m (58.0.2)
+  - [32mexpo-json-utils[0m (58.0.1)
+  - [32mexpo-manifests[0m (58.0.1)
+  - [32mexpo-modules-core[0m (58.2.4)
+  - [32mexpo-structured-headers[0m (58.0.1)
+  - [32mexpo-updates[0m (58.0.25)
+  - [32mexpo-updates-interface[0m (58.0.1)
+  - [32mphone-facts[0m (1.0.0)
+  - [33m[📦][0m [32mexpo-asset[0m (58.0.21)
+  - [33m[📦][0m [32mexpo-file-system[0m (58.0.18)
+  - [33m[📦][0m [32mexpo-font[0m (58.0.12)
+  - [33m[📦][0m [32mexpo-keep-awake[0m (58.0.4)
+  - [33m[📦][0m [32mexpo-status-bar[0m (58.0.6)
+
+Checking the license for package Android SDK Build-Tools 36 in ~/Library/Android/sdk/licenses
+License for package Android SDK Build-Tools 36 accepted.
+Preparing "Install Android SDK Build-Tools 36 v.36.0.0".
+"Install Android SDK Build-Tools 36 v.36.0.0" ready.
+Installing Android SDK Build-Tools 36 in ~/Library/Android/sdk/build-tools/36.0.0
+"Install Android SDK Build-Tools 36 v.36.0.0" complete.
+"Install Android SDK Build-Tools 36 v.36.0.0" finished.
+[=========                              ] 25%                                   
+> Task :expo-dom-webview:preBuild UP-TO-DATE
+> Task :expo-json-utils:preBuild UP-TO-DATE
+> Task :expo-manifests:preBuild UP-TO-DATE
+> Task :expo-eas-client:preBuild UP-TO-DATE
+> Task :expo-constants:preBuild UP-TO-DATE
+> Task :expo-log-box:preBuild UP-TO-DATE
+> Task :expo-updates:preBuild UP-TO-DATE
+> Task :phone-facts:preBuild UP-TO-DATE
+> Task :expo-structured-headers:preBuild UP-TO-DATE
+> Task :expo-dom-webview:preReleaseBuild UP-TO-DATE
+> Task :expo-eas-client:preReleaseBuild UP-TO-DATE
+> Task :expo-updates-interface:preBuild UP-TO-DATE
+> Task :expo-json-utils:preReleaseBuild UP-TO-DATE
+> Task :expo-log-box:preReleaseBuild UP-TO-DATE
+> Task :app:generateAutolinkingNewArchitectureFiles
+> Task :app:generateAutolinkingPackageList
+> Task :app:generateCodegenSchemaFromJavaScript SKIPPED
+> Task :app:generateCodegenArtifactsFromSchema SKIPPED
+> Task :app:generateReactNativeEntryPoint
+> Task :expo-manifests:preReleaseBuild UP-TO-DATE
+> Task :expo:generateInlineModules
+> Task :expo:generatePackagesList
+> Task :expo:preBuild
+> Task :expo:preReleaseBuild
+> Task :expo-eas-client:mergeReleaseJniLibFolders
+> Task :expo-manifests:mergeReleaseJniLibFolders
+> Task :expo-json-utils:mergeReleaseJniLibFolders
+> Task :expo-constants:createReleaseExpoConfig
+> Task :expo-log-box:mergeReleaseJniLibFolders
+> Task :expo:mergeReleaseJniLibFolders
+> Task :expo-dom-webview:mergeReleaseJniLibFolders
+> Task :expo-constants:preReleaseBuild
+> Task :expo-log-box:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-eas-client:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-dom-webview:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-manifests:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-json-utils:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-constants:mergeReleaseJniLibFolders
+> Task :expo-constants:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-constants:copyReleaseJniLibsProjectOnly
+> Task :expo:copyReleaseJniLibsProjectOnly
+> Task :expo-log-box:copyReleaseJniLibsProjectOnly
+> Task :expo-eas-client:copyReleaseJniLibsProjectOnly
+> Task :expo-structured-headers:preReleaseBuild UP-TO-DATE
+> Task :expo-updates:preReleaseBuild UP-TO-DATE
+> Task :expo-updates-interface:preReleaseBuild UP-TO-DATE
+> Task :phone-facts:preReleaseBuild UP-TO-DATE
+> Task :expo-dom-webview:copyReleaseJniLibsProjectOnly
+> Task :expo-manifests:copyReleaseJniLibsProjectOnly
+> Task :expo:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-constants:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-json-utils:copyReleaseJniLibsProjectOnly
+> Task :expo-dom-webview:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-structured-headers:mergeReleaseJniLibFolders
+> Task :expo-updates-interface:mergeReleaseJniLibFolders
+> Task :phone-facts:mergeReleaseJniLibFolders
+> Task :expo:generateReleaseResources
+> Task :expo-structured-headers:mergeReleaseNativeLibs NO-SOURCE
+> Task :phone-facts:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-updates-interface:mergeReleaseNativeLibs NO-SOURCE
+> Task :expo-constants:generateReleaseResources
+> Task :expo-structured-headers:copyReleaseJniLibsProjectOnly
+> Task :phone-facts:copyReleaseJniLibsProjectOnly
+> Task :expo-eas-client:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-json-utils:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-updates-interface:copyReleaseJniLibsProjectOnly
+> Task :expo-log-box:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-eas-client:generateReleaseResources
+> Task :expo-json-utils:generateReleaseResources
+> Task :expo-dom-webview:generateReleaseResources
+> Task :expo-log-box:generateReleaseBuildConfig
+> Task :expo-log-box:generateReleaseResources
+> Task :expo-eas-client:packageReleaseResources
+> Task :expo-eas-client:processReleaseNavigationResources
+> Task :expo-json-utils:packageReleaseResources
+> Task :expo-constants:packageReleaseResources
+> Task :expo:packageReleaseResources
+> Task :expo-constants:processReleaseNavigationResources
+> Task :expo-json-utils:processReleaseNavigationResources
+> Task :expo:processReleaseNavigationResources
+> Task :expo-dom-webview:packageReleaseResources
+> Task :expo-dom-webview:processReleaseNavigationResources
+> Task :expo-log-box:packageReleaseResources
+> Task :expo-log-box:processReleaseNavigationResources
+> Task :expo-modules-core:decompressPrebuiltNativeLibs
+> Task :expo-modules-core:preBuild
+> Task :app:preBuild
+> Task :app:preReleaseBuild
+> Task :expo-constants:parseReleaseLocalResources
+> Task :expo-modules-core:preReleaseBuild
+> Task :expo-dom-webview:parseReleaseLocalResources
+> Task :expo-eas-client:parseReleaseLocalResources
+> Task :expo-constants:generateReleaseRFile
+> Task :expo-log-box:parseReleaseLocalResources
+> Task :expo-dom-webview:generateReleaseRFile
+> Task :expo-dom-webview:javaPreCompileRelease
+> Task :expo-eas-client:generateReleaseRFile
+> Task :expo-json-utils:javaPreCompileRelease
+> Task :expo-log-box:generateReleaseRFile
+> Task :expo:parseReleaseLocalResources
+> Task :expo-modules-core:unpackExpoModulesV2Cpp
+> Task :expo-log-box:javaPreCompileRelease
+> Task :expo-manifests:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-manifests:generateReleaseResources
+> Task :expo-manifests:packageReleaseResources
+> Task :expo-manifests:processReleaseNavigationResources
+> Task :expo-manifests:parseReleaseLocalResources
+> Task :expo:generateReleaseRFile
+> Task :expo-manifests:generateReleaseRFile
+> Task :expo-structured-headers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-structured-headers:generateReleaseResources
+> Task :expo-structured-headers:packageReleaseResources
+> Task :expo-structured-headers:processReleaseNavigationResources
+> Task :expo-constants:javaPreCompileRelease
+> Task :expo-structured-headers:javaPreCompileRelease
+> Task :expo-updates-interface:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-updates-interface:generateReleaseResources
+> Task :expo-updates-interface:packageReleaseResources
+> Task :expo-updates-interface:processReleaseNavigationResources
+> Task :expo-manifests:javaPreCompileRelease
+> Task :expo-updates-interface:parseReleaseLocalResources
+> Task :expo-eas-client:javaPreCompileRelease
+> Task :phone-facts:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :phone-facts:generateReleaseResources
+> Task :phone-facts:packageReleaseResources
+> Task :phone-facts:processReleaseNavigationResources
+> Task :phone-facts:parseReleaseLocalResources
+> Task :expo-updates-interface:generateReleaseRFile
+> Task :phone-facts:generateReleaseRFile
+> Task :phone-facts:javaPreCompileRelease
+> Task :expo:prepareReleaseArtProfile
+> Task :expo-constants:prepareReleaseArtProfile
+> Task :expo-dom-webview:prepareReleaseArtProfile
+> Task :expo-eas-client:prepareReleaseArtProfile
+> Task :expo-json-utils:prepareReleaseArtProfile
+> Task :expo-log-box:prepareReleaseArtProfile
+> Task :expo-manifests:prepareReleaseArtProfile
+> Task :expo-structured-headers:prepareReleaseArtProfile
+> Task :expo-structured-headers:parseReleaseLocalResources
+> Task :expo-updates-interface:prepareReleaseArtProfile
+> Task :phone-facts:prepareReleaseArtProfile
+> Task :expo-json-utils:parseReleaseLocalResources
+> Task :expo-updates-interface:javaPreCompileRelease
+> Task :expo:writeReleaseAarMetadata
+> Task :expo-json-utils:generateReleaseRFile
+> Task :expo-eas-client:writeReleaseAarMetadata
+> Task :expo-constants:writeReleaseAarMetadata
+> Task :expo-dom-webview:writeReleaseAarMetadata
+> Task :expo:javaPreCompileRelease
+> Task :expo-log-box:writeReleaseAarMetadata
+> Task :expo-json-utils:writeReleaseAarMetadata
+> Task :phone-facts:writeReleaseAarMetadata
+> Task :expo:extractDeepLinksRelease
+> Task :expo-structured-headers:generateReleaseRFile
+> Task :expo-constants:extractDeepLinksRelease
+> Task :expo-structured-headers:writeReleaseAarMetadata
+> Task :expo-manifests:writeReleaseAarMetadata
+> Task :expo-dom-webview:extractDeepLinksRelease
+> Task :expo-eas-client:extractDeepLinksRelease
+> Task :expo-updates-interface:writeReleaseAarMetadata
+> Task :expo-json-utils:extractDeepLinksRelease
+> Task :expo-json-utils:processReleaseManifest
+> Task :expo-dom-webview:processReleaseManifest
+> Task :expo-constants:processReleaseManifest
+> Task :expo-manifests:extractDeepLinksRelease
+> Task :expo-log-box:extractDeepLinksRelease
+> Task :expo:processReleaseManifest
+> Task :expo-structured-headers:extractDeepLinksRelease
+> Task :expo-updates-interface:extractDeepLinksRelease
+> Task :expo-eas-client:processReleaseManifest
+> Task :expo-manifests:processReleaseManifest
+> Task :expo-log-box:processReleaseManifest
+> Task :phone-facts:extractDeepLinksRelease
+> Task :expo:mapReleaseSourceSetPaths
+> Task :expo-constants:mapReleaseSourceSetPaths
+> Task :expo-structured-headers:processReleaseManifest
+> Task :expo-updates-interface:processReleaseManifest
+> Task :expo-dom-webview:mapReleaseSourceSetPaths
+> Task :expo-eas-client:mapReleaseSourceSetPaths
+> Task :phone-facts:processReleaseManifest
+> Task :expo-json-utils:mapReleaseSourceSetPaths
+> Task :expo-eas-client:compileReleaseLibraryResources
+> Task :expo-log-box:mapReleaseSourceSetPaths
+> Task :expo:compileReleaseLibraryResources
+> Task :expo-manifests:mapReleaseSourceSetPaths
+> Task :expo-dom-webview:compileReleaseLibraryResources
+> Task :expo-structured-headers:mapReleaseSourceSetPaths
+> Task :expo-structured-headers:compileReleaseLibraryResources
+> Task :expo-updates-interface:mapReleaseSourceSetPaths
+> Task :expo-updates-interface:compileReleaseLibraryResources
+> Task :expo-log-box:compileReleaseLibraryResources
+> Task :expo:generateReleaseAssets UP-TO-DATE
+> Task :expo-json-utils:compileReleaseLibraryResources
+> Task :expo-manifests:compileReleaseLibraryResources
+> Task :expo-constants:generateReleaseAssets UP-TO-DATE
+> Task :expo-dom-webview:generateReleaseAssets UP-TO-DATE
+> Task :phone-facts:mapReleaseSourceSetPaths
+> Task :expo-constants:compileReleaseLibraryResources
+> Task :expo-eas-client:generateReleaseAssets UP-TO-DATE
+> Task :expo-dom-webview:mergeReleaseAssets
+> Task :expo-json-utils:generateReleaseAssets UP-TO-DATE
+> Task :expo-eas-client:mergeReleaseAssets
+> Task :expo-log-box:generateReleaseAssets UP-TO-DATE
+> Task :expo:mergeReleaseAssets
+> Task :expo-manifests:generateReleaseAssets UP-TO-DATE
+> Task :phone-facts:compileReleaseLibraryResources
+> Task :expo-structured-headers:generateReleaseAssets UP-TO-DATE
+> Task :expo-log-box:mergeReleaseAssets
+> Task :expo-manifests:mergeReleaseAssets
+> Task :expo-updates-interface:generateReleaseAssets UP-TO-DATE
+> Task :phone-facts:generateReleaseAssets UP-TO-DATE
+> Task :expo-json-utils:mergeReleaseAssets
+> Task :expo-constants:mergeReleaseAssets
+> Task :expo-updates-interface:mergeReleaseAssets
+> Task :phone-facts:mergeReleaseAssets
+> Task :expo-constants:extractProguardFiles
+> Task :expo-dom-webview:extractProguardFiles
+> Task :expo:extractProguardFiles
+> Task :expo-eas-client:extractProguardFiles
+> Task :expo-json-utils:extractProguardFiles
+> Task :expo-dom-webview:prepareLintJarForPublish
+> Task :expo-constants:prepareLintJarForPublish
+> Task :expo-eas-client:prepareLintJarForPublish
+> Task :expo-structured-headers:mergeReleaseAssets
+> Task :expo-log-box:extractProguardFiles
+> Task :expo-updates-interface:extractProguardFiles
+> Task :expo-manifests:extractProguardFiles
+> Task :expo-json-utils:prepareLintJarForPublish
+> Task :expo-updates-interface:prepareLintJarForPublish
+> Task :expo-log-box:prepareLintJarForPublish
+> Task :expo-manifests:prepareLintJarForPublish
+> Task :expo-structured-headers:extractProguardFiles
+> Task :phone-facts:extractProguardFiles
+> Task :expo:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-structured-headers:prepareLintJarForPublish
+> Task :expo:extractDeepLinksForAarRelease
+> Task :expo-dom-webview:checkReleaseAarMetadata
+> Task :expo-dom-webview:stripReleaseDebugSymbols NO-SOURCE
+> Task :phone-facts:prepareLintJarForPublish
+> Task :expo-dom-webview:extractDeepLinksForAarRelease
+> Task :expo-dom-webview:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-constants:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-constants:checkReleaseAarMetadata
+> Task :expo-constants:extractDeepLinksForAarRelease
+> Task :expo-constants:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-eas-client:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo:prepareLintJarForPublish
+> Task :expo-eas-client:extractDeepLinksForAarRelease
+> Task :expo-eas-client:checkReleaseAarMetadata
+> Task :expo-manifests:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-eas-client:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-manifests:extractDeepLinksForAarRelease
+> Task :expo-manifests:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-json-utils:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-manifests:checkReleaseAarMetadata
+> Task :expo-json-utils:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-json-utils:extractDeepLinksForAarRelease
+> Task :expo-json-utils:checkReleaseAarMetadata
+> Task :phone-facts:checkReleaseAarMetadata
+> Task :expo-updates-interface:stripReleaseDebugSymbols NO-SOURCE
+> Task :phone-facts:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-updates-interface:checkReleaseAarMetadata
+> Task :phone-facts:copyReleaseJniLibsProjectAndLocalJars
+> Task :phone-facts:extractDeepLinksForAarRelease
+> Task :expo-updates-interface:extractDeepLinksForAarRelease
+> Task :expo-constants:writeReleaseLintModelMetadata
+> Task :expo-dom-webview:writeReleaseLintModelMetadata
+> Task :expo-eas-client:writeReleaseLintModelMetadata
+> Task :expo-json-utils:writeReleaseLintModelMetadata
+> Task :expo-manifests:writeReleaseLintModelMetadata
+> Task :expo-updates-interface:writeReleaseLintModelMetadata
+> Task :phone-facts:writeReleaseLintModelMetadata
+> Task :expo:writeReleaseLintModelMetadata
+> Task :expo-dom-webview:mergeReleaseResources
+> Task :expo-constants:mergeReleaseResources
+> Task :expo-updates-interface:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-eas-client:mergeReleaseResources
+> Task :expo-constants:verifyReleaseResources
+> Task :expo-eas-client:verifyReleaseResources
+> Task :expo-dom-webview:verifyReleaseResources
+> Task :expo-json-utils:mergeReleaseResources
+> Task :expo-manifests:mergeReleaseResources
+> Task :expo-updates-interface:mergeReleaseResources
+> Task :expo-json-utils:verifyReleaseResources
+> Task :expo-manifests:verifyReleaseResources
+> Task :phone-facts:mergeReleaseResources
+> Task :expo-updates-interface:verifyReleaseResources
+> Task :phone-facts:verifyReleaseResources
+> Task :expo-structured-headers:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-structured-headers:checkReleaseAarMetadata
+> Task :expo-structured-headers:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-structured-headers:extractDeepLinksForAarRelease
+> Task :expo-structured-headers:writeReleaseLintModelMetadata
+> Task :expo-structured-headers:mergeReleaseResources
+> Task :expo-structured-headers:verifyReleaseResources
+> Task :expo-updates:configureCMakeRelWithDebInfo[x86_64]
+> Task :app:configureCMakeRelWithDebInfo[x86_64]
+> Task :expo-modules-core:configureCMakeRelWithDebInfo[x86_64]
+> Task :expo-log-box:checkReleaseAarMetadata
+> Task :expo-log-box:stripReleaseDebugSymbols NO-SOURCE
+> Task :expo-log-box:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-log-box:extractDeepLinksForAarRelease
+> Task :expo-log-box:writeReleaseLintModelMetadata
+> Task :expo-log-box:mergeReleaseResources
+> Task :expo-log-box:verifyReleaseResources
+> Task :expo-updates:buildCMakeRelWithDebInfo[x86_64]
+> Task :expo-updates:mergeReleaseJniLibFolders
+> Task :expo-updates:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-updates:generateReleaseBuildConfig
+> Task :expo-updates:generateReleaseResources
+> Task :expo-updates:packageReleaseResources
+> Task :expo-updates:processReleaseNavigationResources
+> Task :expo-updates:mergeReleaseNativeLibs
+> Task :expo-updates:parseReleaseLocalResources
+> Task :expo-updates:javaPreCompileRelease
+> Task :expo-updates:prepareReleaseArtProfile
+> Task :expo-updates:copyReleaseJniLibsProjectOnly
+> Task :expo-updates:generateReleaseRFile
+> Task :expo-updates:writeReleaseAarMetadata
+> Task :expo-updates:extractDeepLinksRelease
+> Task :expo-updates:processReleaseManifest
+> Task :expo-updates:mapReleaseSourceSetPaths
+> Task :expo-updates:compileReleaseLibraryResources
+> Task :expo-updates:generateReleaseAssets UP-TO-DATE
+> Task :expo-updates:mergeReleaseAssets
+> Task :expo-updates:extractProguardFiles
+> Task :expo-updates:prepareLintJarForPublish
+> Task :expo-updates:extractDeepLinksForAarRelease
+> Task :expo-updates:writeReleaseLintModelMetadata
+> Task :expo-updates:checkReleaseAarMetadata
+> Task :expo-updates:stripReleaseDebugSymbols
+> Task :expo-updates:mergeReleaseResources
+> Task :expo-updates:copyReleaseJniLibsProjectAndLocalJars
+> Task :expo-updates:verifyReleaseResources
+> Task :app:buildCMakeRelWithDebInfo[x86_64]
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseDuplicateClasses
+> Task :expo-modules-core:buildCMakeRelWithDebInfo[x86_64]
+
+> Task :app:createBundleReleaseJsAndAssets
+Starting Metro Bundler
+
+warning: Bundler cache is empty, rebuilding (this may take a minute)
+Android Bundled 18847ms index.ts (602 modules)
+Writing bundle output to: snippets/shipping/app/android/app/build/generated/assets/react/release/index.android.bundle
+Writing sourcemap output to: snippets/shipping/app/android/app/build/intermediates/sourcemaps/react/release/index.android.bundle.packager.map
+Done writing bundle output
+Done writing sourcemap output
+
+> Task :app:generateReleaseResValues
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:extractProguardFiles
+> Task :app:javaPreCompileRelease
+> Task :app:mergeReleaseStartupProfile
+> Task :app:createReleaseUpdatesResources
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :expo-modules-core:mergeReleaseJniLibFolders
+> Task :expo-modules-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :expo-modules-core:generateReleaseBuildConfig
+> Task :expo-modules-core:generateReleaseResources
+> Task :expo-modules-core:packageReleaseResources
+> Task :expo-modules-core:processReleaseNavigationResources
+> Task :expo-modules-core:javaPreCompileRelease
+> Task :expo-modules-core:prepareReleaseArtProfile
+> Task :expo-modules-core:writeReleaseAarMetadata
+> Task :expo-modules-core:parseReleaseLocalResources
+> Task :expo-modules-core:extractDeepLinksRelease
+> Task :expo-modules-core:mergeReleaseNativeLibs
+> Task :expo-modules-core:generateReleaseRFile
+
+> Task :expo-modules-core:processReleaseManifest
+snippets/shipping/app/node_modules/expo-modules-core/android/src/main/AndroidManifest.xml:8:9-11:45 Warning:
+	meta-data#com.facebook.soloader.enabled@android:value was tagged at AndroidManifest.xml:8 to replace other declarations but no other declaration present
+
+> Task :exp

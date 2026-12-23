@@ -1,0 +1,15 @@
+chrome 159.0.8154.6
+main
+  div.card
+    div.row
+      div.grow
+        div.wrapper
+          p
+            b
+          p
+    div.kept
+      p
+    input
+    input
+    img
+13 elements

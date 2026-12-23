@@ -13,3 +13,5 @@ snippets/_tools
 snippets/_native
 .expo
 metro.log
+snippets/shipping/app/android
+snippets/shipping/app/ios

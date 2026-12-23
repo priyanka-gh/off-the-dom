@@ -1,0 +1,13 @@
+[tree] wrapper as React sees it: RN:View, 2 children
+[tree] ready
+ReactScrollView  0,0 to 1080,2400
+  ReactViewGroup  0,0 to 1080,937
+    ReactViewGroup  53,210 to 1028,885
+    ReactTextView  95,252 to 986,330
+    ReactTextView  95,330 to 986,381
+    ReactViewGroup  95,402 to 986,453
+      ReactTextView  0,0 to 891,51
+    ReactSwitch  95,453 to 986,579
+    ReactEditText  95,579 to 986,685
+    ReactImageView
+10 views

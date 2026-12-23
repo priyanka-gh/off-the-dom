@@ -1,0 +1,14 @@
+                    com.facebook.react.runtime.ReactSurfaceView{ce83f41 V.E...... ........ 0,0-1080,2400 #1}
+                      com.facebook.react.views.scroll.ReactScrollView{f6eece6 VFED.V... ........ 0,0-1080,2400 #24}
+                        com.facebook.react.views.view.ReactViewGroup{e4d2227 V.E...... ........ 0,0-1080,937 #22}
+                          com.facebook.react.views.view.ReactViewGroup{8699cd4 V.E...... ........ 53,210-1028,885 #20}
+                          com.facebook.react.views.text.ReactTextView{2b88e7d V.ED..... ........ 95,252-986,330 #8}
+                          com.facebook.react.views.text.ReactTextView{5acf172 V.ED..... ........ 95,330-986,381 #c}
+                          com.facebook.react.views.view.ReactViewGroup{c5fb9c3 V.E...... ........ 95,402-986,453 #18}
+                            com.facebook.react.views.text.ReactTextView{f2db240 V.ED..... ........ 0,0-891,51 #16}
+                          com.facebook.react.views.switchview.ReactSwitch{449579 VFED..C.. ........ 95,453-986,579 #1a}
+                          com.facebook.react.views.textinput.ReactEditText{754b2be VFED..CL. ........ 95,579-986,685 #1c}
+                          ReactImageView{holder=DraweeHolder{controllerAttached=true, holderAttached=true, drawableVisible=true, events=[ON_SET_HIERARCHY, ON_DRAWABLE_HIDE, ON_SET_CONTROLLER, ON_DRAWABLE_SHOW, ON_HOLDER_ATTACH, ON_ATTACH_CONTROLLER]}}
+                      com.facebook.react.views.view.ReactViewGroup{a7a2f1f V.E...... ........ 0,0-1080,2400 #2a}
+                        com.facebook.react.views.debuggingoverlay.DebuggingOverlay{15bb26c V.ED..... ........ 0,0-1080,2400 #28}
+                    expo.modules.devmenu.DevMenuFragment$Companion$createFragmentHost$layout$1{ff01035 V.E...... ........ 0,0-1080,2400 #1}

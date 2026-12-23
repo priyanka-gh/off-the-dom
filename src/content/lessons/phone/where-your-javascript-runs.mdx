@@ -1,0 +1,189 @@
+---
+title: Where your JavaScript runs
+summary: "There is no browser on the phone running your code. There is an engine called Hermes, inside your app. Of 38 names from the web and Node checked on a phone, 14 were missing, document and localStorage among them. Code from a string still ran, and dates and currencies still formatted."
+minutes: 10
+---
+
+import Verdict from '../../../components/Verdict.astro';
+import Aside from '../../../components/Aside.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Says from '../../../components/Says.astro';
+import Flow from '../../../components/Flow.astro';
+
+"React Native runs JavaScript" is true, and it hides a question. Which JavaScript? When your code says `fetch` or `document` on the web, it is using two different things: the language, and everything the browser has attached to it. On a phone you get the first, and only part of the second. This chapter finds out which part.
+
+## The language and the host
+
+The program that runs JavaScript is called an **engine**. Chrome's is V8, Safari's is JavaScriptCore. An engine knows about variables, functions, arrays, promises and dates. It has never heard of a button, a network request or a page.
+
+Those come from the **host**: the program that the engine lives inside. In a browser, the host adds `document`, `localStorage`, `fetch` and hundreds more. In Node, the host adds `process` and `require`.
+
+A React Native app is a host too. The engine inside it is **Hermes**, and it ships as part of your app. The phone may well have a browser with an engine of its own. Your app does not use it.
+
+<Flow
+  stages={[
+    { title: 'Your code', tone: 'js' },
+    { title: 'Hermes', note: 'the engine: the language', tone: 'sun' },
+    { title: 'React Native', note: 'the host: fetch, timers, views', tone: 'native' },
+    { title: 'Android or iOS', tone: 'ui' },
+  ]}
+/>
+
+## What is there and what is not
+
+The test app checked 38 names, most of them things you would expect in a browser. This is what it found on Android, in Expo Go:
+
+<Verdict side="native" command="sh where.sh" outcome="output">
+```text
+[js] missing: document, localStorage, location, history, addEventListener, crypto, MutationObserver, IntersectionObserver, ResizeObserver, Worker, WebAssembly, require, Buffer, global
+[js] present: window, alert, fetch, XMLHttpRequest, WebSocket, setTimeout, requestAnimationFrame, requestIdleCallback, queueMicrotask, Promise, URL, URLSearchParams, Blob, FormData, AbortController, TextEncoder, TextDecoder, structuredClone, performance, CustomEvent, Intl, WeakRef, process, HermesInternal
+```
+</Verdict>
+
+And the same list in Chrome:
+
+<Verdict side="web" command="node ../phone/where-your-javascript-runs/web.mjs" outcome="output">
+```text
+chrome 159.0.8154.6
+missing: process, require, Buffer, global, HermesInternal
+```
+</Verdict>
+
+There is a pattern in what is missing on the phone:
+
+- **The page**: `document`, and the observers that watch elements in it. There is no page.
+- **The address**: `location` and `history`. There is no URL.
+- **Storage**: `localStorage`. The chapter on storage has the replacements.
+- **Other ways to run code**: `Worker` and `WebAssembly`.
+- **`crypto`**: worth remembering, because libraries that make random ids often expect it.
+
+What is present is the plumbing: requests, timers, URLs, text encoding. React Native provides these so that ordinary JavaScript works. Some come with the engine, some with React Native and some with Expo. None of them is Chrome's version, so small differences exist. The chapter on the network runs into some.
+
+## window is a trap
+
+Look at the first name in the second list. `window` exists.
+
+<Verdict side="native" command="sh where.sh" outcome="output">
+```text
+[js] window === globalThis: true
+[js] userAgent: undefined
+[js] document.title: threw TypeError: Cannot read property 'title' of undefined
+```
+</Verdict>
+
+It is another name for the global object, and nothing more. So this common check gives the wrong answer on a phone:
+
+```js
+if (typeof window !== 'undefined') {
+  document.title = 'Shop'; // a phone gets this far, and throws
+}
+```
+
+The check was written to tell a browser from a server. A phone is neither. Test for the thing you are about to use: `typeof document !== 'undefined'`. In your own code, `Platform.OS` from `react-native` says where you are.
+
+<Says who="tab">A library crashed with "Cannot read property of undefined", deep inside its own code.</Says>
+<Says who="phone">It probably looked for window, found it, and expected a page to be there too.</Says>
+
+## What Hermes is
+
+The app also asked the engine about itself:
+
+<Verdict side="native" command="sh where.sh" outcome="output">
+```text
+[js] engine: {"Bytecode Version":99,"Static Hermes":true,"JIT Enabled":false,"Builtins Frozen":false,"VM Experiments":0,"Build":"Release","GC":"hades (concurrent)","OSS Release Version":"for RN 0.88.2","Debugger Enabled":true,"CommonJS Modules":"None"}
+```
+</Verdict>
+
+Two entries are worth explaining. **JIT Enabled: false.** V8 watches your code as it runs and compiles the busy parts to machine code while the page is open. That is a just-in-time compiler, a JIT. Here it was off. A long calculation that is quick in Chrome can be slower on a phone for this reason alone, before you count the phone's slower processor.
+
+**Bytecode Version: 99.** Bytecode is a compact list of simple instructions, already worked out from your source. A browser downloads text and has to parse it on every visit. A release build of your app does that work on the developer's computer.
+
+## Compiled before it ships
+
+React Native comes with the compiler, `hermesc`. Here it is on a four-line file:
+
+<Verdict side="tool" command="sh bytecode.sh   (trimmed)" outcome="output">
+```text
+== total.js
+function total(prices) {
+  return prices.reduce((a, b) => a + b, 0);
+}
+print(total([3, 4]));
+== first bytes of total.hbc
+00000000: c61f bc03 c103 191f 6300 0000 5a5f 97d5  ........c...Z_..
+Hermes JavaScript bytecode, version 99
+== part of the bytecode
+Function<total>(2 params, 15 registers, 1 numbers, 1 non-pointers):
+    LoadParam         r4, 1
+    GetByIdShort      r3, r4, 0, "reduce"
+    LoadConstZero     r0
+    LoadConstUndefined r1
+    CreateClosure     r2, r1, NCFunction<>
+    Call3             r2, r3, r4, r2, r0
+    Ret               r2
+```
+</Verdict>
+
+You can follow it: load the parameter, look up `reduce` on it, make the little function, call, return. The phone starts from there. It does not have to read `function total(prices) {` at all.
+
+There is a practical result. A syntax error cannot reach a user, because the compiler refuses it:
+
+<Verdict side="tool" command="sh bytecode.sh" outcome="error">
+```text
+bad.js:1:11: error: invalid expression
+const x = ;
+          ^
+Emitted 1 errors. exiting.
+```
+</Verdict>
+
+While you are developing, this step is skipped. Your code arrives as text, from a program called Metro, which has a chapter of its own.
+
+## The language itself is modern
+
+You may have read that Hermes lacks some feature. It is worth checking, since the engine changes from version to version. In this one:
+
+<Verdict side="native" command="sh where.sh" outcome="output">
+```text
+[js] eval("1 + 1"): 2
+[js] new Function: 4
+[js] Intl currency: 1.234,50 €
+[js] Date: Thursday 1 January 1970
+[js] regex lookbehind: a1bX
+```
+</Verdict>
+
+Formatting a price for Germany worked, and so did a date for a named time zone. Running code from a string worked as well, in Expo Go. A release build was not tested for that.
+
+You also get to stop thinking about old browsers. Your app carries its engine with it, so every user on the same version of your app has the same Hermes. On the web, each visitor brings their own.
+
+<Aside title="This is one list, from one app">
+<p>These results are from Expo Go (Expo SDK 58, React Native 0.88.2) on Android. Expo adds some of the names. A bare React Native app, or another version, can have a different list. The sample is short: run it in yours.</p>
+</Aside>
+
+## Check yourself
+
+<Quiz
+  question="A library runs its browser-only code inside <code>if (typeof window !== 'undefined')</code>. What happens on a phone?"
+  options={[
+    { text: 'The code is skipped, because there is no window.', why: 'There is one. It is another name for the global object.' },
+    { text: 'The code runs, and fails when it touches document.', correct: true, why: 'window exists and document does not. The check separates browsers from servers, and a phone is neither.' },
+    { text: 'It works as in a browser.', why: 'Reading document.title threw a TypeError in the run.' },
+  ]}
+/>
+
+<Quiz
+  question="What does a release build do that a web page does not?"
+  options={[
+    { text: 'It runs your JavaScript in the browser installed on the phone.', why: 'Your app carries its own engine, Hermes.' },
+    { text: 'It compiles your JavaScript to bytecode before anyone installs the app.', correct: true, why: 'The phone starts from the compiled instructions, and a syntax error is found on your computer.' },
+    { text: 'It turns your JavaScript into Java and Swift.', why: 'It is still JavaScript, run by an engine. Only the parsing was done early.' },
+  ]}
+/>
+
+## What to take with you
+
+- Your code runs in Hermes, an engine inside your app. No browser is involved.
+- The language is all there. The browser's extras are not: no `document`, `localStorage`, `location` or `history`.
+- `window` exists and proves nothing. Test for the feature you need.
+- A release build ships bytecode, compiled in advance, and every user runs the same engine.

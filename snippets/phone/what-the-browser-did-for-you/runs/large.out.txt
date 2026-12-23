@@ -1,0 +1,6 @@
+[def]    415 ms  plain text: height 35.0, fontScale 1.50
+[def]    416 ms  allowFontScaling={false}: height 27.0
+[def]    438 ms  ready
+[def]    555 ms  plain text: height 35.0, fontScale 1.50
+[def]    556 ms  allowFontScaling={false}: height 27.0
+[def]    568 ms  active; ticks while away: 0

@@ -1,0 +1,12 @@
+[js] missing: document, localStorage, location, history, addEventListener, crypto, MutationObserver, IntersectionObserver, ResizeObserver, Worker, WebAssembly, require, Buffer, global
+[js] present: window, alert, fetch, XMLHttpRequest, WebSocket, setTimeout, requestAnimationFrame, requestIdleCallback, queueMicrotask, Promise, URL, URLSearchParams, Blob, FormData, AbortController, TextEncoder, TextDecoder, structuredClone, performance, CustomEvent, Intl, WeakRef, process, HermesInternal
+[js] engine: {"Bytecode Version":99,"Static Hermes":true,"JIT Enabled":false,"Builtins Frozen":false,"VM Experiments":0,"Build":"Release","GC":"hades (concurrent)","OSS Release Version":"for RN 0.88.2","Debugger Enabled":true,"CommonJS Modules":"None"}
+[js] window === globalThis: true
+[js] userAgent: undefined
+[js] eval("1 + 1"): 2
+[js] new Function: 4
+[js] document.title: threw TypeError: Cannot read property 'title' of undefined
+[js] Intl currency: 1.234,50 €
+[js] Date: Thursday 1 January 1970
+[js] regex lookbehind: a1bX
+[js] done

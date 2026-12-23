@@ -1,48 +1,39 @@
-import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, SafeAreaView as CoreSafeAreaView, StatusBar as CoreStatusBar, Text, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Alert, Platform, Pressable, Text, ToastAndroid, View } from 'react-native';
 
-// Device run for "Safe areas, notches and the status bar". One screen, a header
-// at the top and a button at the bottom, laid out four ways. Tapping the middle
-// moves to the next way. safe-areas.sh gives the emulator a different shape for each run.
-const t0 = Date.now();
-const log = (s: string) => console.log(`[safe] ${String(Date.now() - t0).padStart(6)} ms  ${s}`);
-const modes = ['nothing', "react-native's SafeAreaView", 'insets, dark status bar text', 'insets, light status bar text'];
-
-function Screen() {
-  const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState(0);
-  const header = useRef<React.ComponentRef<typeof Text>>(null), button = useRef<React.ComponentRef<typeof View>>(null);
-  const padded = mode >= 2;
-
-  useEffect(() => { log(`insets top ${insets.top.toFixed(1)}, right ${insets.right.toFixed(1)}, bottom ${insets.bottom.toFixed(1)}, left ${insets.left.toFixed(1)}; StatusBar.currentHeight ${CoreStatusBar.currentHeight?.toFixed(1)}`); }, [insets]);
-  useEffect(() => {
-    const id = setTimeout(() => header.current?.measure((_x, _y, _w, _h, _px, y) => button.current?.measure((_bx, _by, _bw, bh, _bpx, by) =>
-      log(`${modes[mode]}: header text starts at y ${y.toFixed(1)}, button from ${by.toFixed(1)} to ${(by + bh).toFixed(1)}`))), 400);
-    return () => clearTimeout(id);
-  }, [mode, insets]);
-  useEffect(() => { const s = AppState.addEventListener('change', (v) => log(`AppState ${v}`)); return () => s.remove(); }, []);
-
-  const Root = mode === 1 ? CoreSafeAreaView : View;
-  return (
-    <Root style={{ flex: 1, backgroundColor: '#fff' }}>
-      <StatusBar style={mode === 3 ? 'light' : 'dark'} />
-      <View style={{ backgroundColor: '#1d2b53', paddingTop: padded ? insets.top : 0 }}>
-        <Text ref={header} style={{ color: '#fff', fontSize: 22, lineHeight: 40, paddingHorizontal: 16 }}>Pothole reports</Text>
-      </View>
-      <Pressable accessibilityLabel="next" onPress={() => setMode((m) => (m + 1) % modes.length)} style={{ flex: 1, padding: 16 }}>
-        <Text style={{ fontSize: 18 }}>{modes[mode]}</Text>
-      </Pressable>
-      <View style={{ backgroundColor: '#ffa300', paddingBottom: padded ? insets.bottom : 0 }}>
-        <Pressable ref={button} accessibilityLabel="send" onPress={() => log('SEND pressed')} style={{ height: 48, justifyContent: 'center', alignItems: 'center' }}>
-          <Text style={{ fontSize: 18 }}>Send report</Text>
-        </Pressable>
-      </View>
-    </Root>
-  );
-}
+// Device run for "iOS and Android differences", on Android. The same code has not
+// been run on iOS: no Mac with Xcode was available.
+const log = (s: string) => console.log(`[plat] ${s}`);
+const box = { width: 90, height: 90, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' } as const;
 
 export default function App() {
-  return <SafeAreaProvider><Screen /></SafeAreaProvider>;
+  useEffect(() => {
+    log(`Platform.OS ${Platform.OS}, Version ${Platform.Version} (${typeof Platform.Version})`);
+    log(`select: ${Platform.select({ ios: 'ios branch', android: 'android branch', default: 'default branch' })}`);
+    log(`select without android: ${Platform.select({ ios: 'ios branch', default: 'default branch' })}; native: ${Platform.select({ ios: 'ios branch', native: 'native branch' })}`);
+    log('ready');
+  }, []);
+  const ask = (extra: { text: string }[]) => Alert.alert('Delete report?', 'This cannot be undone.', [
+    { text: 'Cancel', style: 'cancel', onPress: () => log('Cancel') },
+    { text: 'Archive', onPress: () => log('Archive') },
+    { text: 'Delete', style: 'destructive', onPress: () => log('Delete') },
+    ...extra,
+  ], { onDismiss: () => log('dismissed') });
+  return (
+    <View style={{ flex: 1, backgroundColor: '#f2f2f2', paddingTop: 90, paddingHorizontal: 20, gap: 28 }}>
+      <View style={{ flexDirection: 'row', gap: 25 }}>
+        <View style={{ ...box, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}><Text>shadow*</Text></View>
+        <View style={{ ...box, elevation: 8 }}><Text>elevation</Text></View>
+        <View style={{ ...box, boxShadow: '0 4px 8px rgba(0,0,0,0.5)' }}><Text>boxShadow</Text></View>
+      </View>
+      <View>
+        <Text style={{ fontSize: 22 }}>1. Default font</Text>
+        <Text style={{ fontSize: 22, fontFamily: 'Menlo' }}>2. Menlo iiiiWWWW</Text>
+        <Text style={{ fontSize: 22, fontFamily: 'monospace' }}>3. monospace iiiiWWWW</Text>
+      </View>
+      <Pressable onPress={() => ask([])} style={{ backgroundColor: '#ffa300', padding: 14 }}><Text>Show alert</Text></Pressable>
+      <Pressable onPress={() => ask([{ text: 'Share' }])} style={{ backgroundColor: '#ffa300', padding: 14 }}><Text>Show four</Text></Pressable>
+      <Pressable onPress={() => ToastAndroid.show('Saved', ToastAndroid.LONG)} android_ripple={{ color: '#803300' }} style={{ backgroundColor: '#ffa300', padding: 14 }}><Text>Show toast</Text></Pressable>
+    </View>
+  );
 }

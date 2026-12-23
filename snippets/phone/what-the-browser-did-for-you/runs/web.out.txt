@@ -1,0 +1,6 @@
+chrome 159.0.8154.6
+double click selected: "Hello"
+after two Tabs, focus is on: ok
+page error: Cannot read properties of undefined (reading 'title')
+after a handler threw, the next button says: "Still works"
+after the link: scrolled to 2513, URL ends #end
