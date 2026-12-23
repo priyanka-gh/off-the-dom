@@ -2,9 +2,10 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
-// Canonical URLs and the sitemap need the site's real address. Build with it once it is known:
-// SITE_URL=https://the-real-address npm run build. Without it, both are left out.
-const site = process.env.SITE_URL;
+// Canonical URLs and the sitemap need the site's real address. Netlify and Vercel
+// give it to the build; SITE_URL overrides them. Without any, both are left out.
+const { SITE_URL, NETLIFY, URL: netlifyUrl, VERCEL_PROJECT_PRODUCTION_URL: vercelHost } = process.env;
+const site = SITE_URL || (NETLIFY && netlifyUrl) || (vercelHost && `https://${vercelHost}`) || undefined;
 
 export default defineConfig({
   site,
