@@ -1,7 +1,7 @@
 # Off the DOM
 
-A free course that teaches React Native to React developers, starting from
-what the browser was doing for them. Static site built with Astro; chapters are MDX.
+Free articles on what surprises React developers in React Native, starting from
+what the browser was doing for them. Not a step-by-step guide to building an app. Static site built with Astro; chapters are MDX.
 
 ## Run it
 

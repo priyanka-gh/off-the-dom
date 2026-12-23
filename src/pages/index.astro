@@ -25,23 +25,27 @@ const arrow = [
 <Base>
   <header class="strip">
     <a class="home" href="/">{site.name}</a>
-    <a href="#course">The course</a>
+    <a href="#course">All articles</a>
     <ThemeToggle />
   </header>
   <main id="main">
     <section class="hero">
       <div class="words">
-        <p class="hand tag">a free course for React developers</p>
+        <p class="hand tag">free articles for React developers</p>
         <h1>React Native, from the <mark>browser down.</mark></h1>
         <p class="lede">
           You already write React. Components, hooks and state carry straight over. What does not is
           everything the browser was quietly doing for you: the DOM, CSS, the URL bar, one forgiving
-          thread. This course starts there, and shows each React Native idea next to the web React you
+          thread. These articles start there, and show each React Native idea next to the web React you
           would have written instead.
+        </p>
+        <p class="lede">
+          This is not a step-by-step guide to building an app. Read it next to one. Everything was tested
+          on Android; nothing was run on an iPhone.
         </p>
         <p class="actions">
           {first && <a class="btn sun" href={`/learn/${first.slug}/`}>Start reading</a>}
-          <a href="#course">See the whole course</a>
+          <a href="#course">See all the articles</a>
         </p>
       </div>
       <div class="cast" aria-hidden="true">
@@ -69,7 +73,7 @@ const arrow = [
 
     <section class="course" id="course">
       <header>
-        <h2>The whole course</h2>
+        <h2>All the articles</h2>
         <p>
           Eight parts, read in order. Part 1 has hardly any React Native in it: it builds the
           picture of the phone that every later chapter leans on.

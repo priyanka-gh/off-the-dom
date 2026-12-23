@@ -4,9 +4,9 @@
 export const site = {
   // Working title. Change it here and it changes everywhere.
   name: 'Off the DOM',
-  tagline: 'React Native for React developers, from the browser down',
+  tagline: 'React Native surprises for web developers',
   description:
-    'A free course for React developers. First what a phone does that a browser never did, then React Native in depth, always starting from the React you already know.',
+    'What catches React developers out in React Native, and why. Free articles that compare the browser with a phone, tested in Chrome and on an Android emulator.',
 };
 
 export interface LessonRef {

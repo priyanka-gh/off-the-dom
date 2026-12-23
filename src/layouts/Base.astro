@@ -12,7 +12,8 @@ interface Props {
 
 const { title, description = site.description, article = false } = Astro.props;
 const pageTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+// Without a real address (SITE_URL, see astro.config.mjs) there is no canonical URL to give.
+const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
@@ -22,12 +23,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {canonical && <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:title" content={title ?? `${site.name}: ${site.tagline}`} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    {canonical && <meta property="og:url" content={canonical} />}
     <meta property="og:site_name" content={site.name} />
     <meta name="twitter:card" content="summary" />
     <slot name="head" />

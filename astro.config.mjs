@@ -2,10 +2,13 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
-// Replace with the real domain before deploying: canonical URLs and the sitemap use it.
+// Canonical URLs and the sitemap need the site's real address. Build with it once it is known:
+// SITE_URL=https://the-real-address npm run build. Without it, both are left out.
+const site = process.env.SITE_URL;
+
 export default defineConfig({
-  site: 'https://example.com',
-  integrations: [mdx(), sitemap({ filter: (page) => !page.endsWith('/kit/') })],
+  site,
+  integrations: [mdx(), ...(site ? [sitemap({ filter: (page) => !page.endsWith('/kit/') })] : [])],
   markdown: {
     shikiConfig: {
       themes: { light: 'github-light', dark: 'one-dark-pro' },
